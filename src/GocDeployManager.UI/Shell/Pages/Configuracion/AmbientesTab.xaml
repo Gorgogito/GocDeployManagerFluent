@@ -1,0 +1,84 @@
+<UserControl x:Class="GocDeployManager.UI.Shell.Pages.Configuracion.AmbientesTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <Grid Margin="0,16,0,0">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="280" />
+            <ColumnDefinition Width="16" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Lista -->
+        <Grid Grid.Column="0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <ui:Card Padding="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                     HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                <ListBox x:Name="lista" BorderThickness="0" Background="Transparent" SelectionChanged="Lista_SelectionChanged">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="4,4">
+                                <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding SistemasTexto}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </ui:Card>
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,12,0,0">
+                <ui:Button Content="Nuevo" Icon="{ui:SymbolIcon Add24}" Click="Nuevo_Click" Margin="0,0,8,0" />
+                <ui:Button Content="Eliminar" Icon="{ui:SymbolIcon Delete24}" Click="Eliminar_Click" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Formulario -->
+        <Grid Grid.Column="2">
+            <TextBlock x:Name="placeholder" Text="Selecciona un ambiente o crea uno nuevo."
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <Grid x:Name="formulario" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0">
+                    <TextBlock Text="Nombre del ambiente" Margin="0,0,0,6" />
+                    <ui:TextBox x:Name="txtNombre" PlaceholderText="Desarrollo" />
+                </StackPanel>
+
+                <Grid Grid.Row="1" Margin="0,16,0,6">
+                    <TextBlock Text="Sistemas y ruta de destino" VerticalAlignment="Center" FontWeight="SemiBold" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <ui:Button Content="Agregar sistema" Icon="{ui:SymbolIcon Add24}" Click="AgregarSistema_Click" Margin="0,0,8,0" />
+                        <ui:Button Content="Quitar" Icon="{ui:SymbolIcon Delete24}" Click="QuitarSistema_Click" />
+                    </StackPanel>
+                </Grid>
+
+                <ui:Card Grid.Row="2" Padding="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                    <DataGrid x:Name="gridSistemas" AutoGenerateColumns="False" CanUserAddRows="False"
+                              HeadersVisibility="Column" SelectionMode="Single" BorderThickness="0">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Código" Binding="{Binding Codigo, UpdateSourceTrigger=PropertyChanged}" Width="110" />
+                            <DataGridTextColumn Header="Nombre" Binding="{Binding Nombre, UpdateSourceTrigger=PropertyChanged}" Width="160" />
+                            <DataGridTextColumn Header="Ruta de destino" Binding="{Binding RutaDestino, UpdateSourceTrigger=PropertyChanged}" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </ui:Card>
+
+                <ui:InfoBar x:Name="barra" Grid.Row="3" IsClosable="True" Margin="0,12,0,0" />
+
+                <ui:Button Grid.Row="4" Content="Guardar ambiente" Appearance="Primary" Icon="{ui:SymbolIcon Save24}"
+                           Click="Guardar_Click" HorizontalAlignment="Left" Margin="0,12,0,0" />
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

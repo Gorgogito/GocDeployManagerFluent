@@ -38,6 +38,11 @@ namespace GocDeployManager.UI
         public string RutaTemporales { get; }
         public string RutaLogs { get; }
         public string RutaConfiguracion { get; }
+        public string RutaMsBuildExe { get; }
+        public string RutaGitExe { get; }
+
+        /// <summary>Cadena de conexión sin la contraseña, apta para mostrar en pantalla.</summary>
+        public string CadenaConexionEnmascarada { get; }
 
         public Bootstrapper()
         {
@@ -57,6 +62,10 @@ namespace GocDeployManager.UI
                 ?? throw new InvalidOperationException("Falta 'CadenaConexionSqlServer' en appsettings.json.");
             var rutaMsBuildExe = config["RutaMsBuildExe"] ?? @"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\MSBuild.exe";
             var rutaGitExe = config["RutaGitExe"] ?? "git.exe";
+            RutaMsBuildExe = rutaMsBuildExe;
+            RutaGitExe = rutaGitExe;
+            CadenaConexionEnmascarada = System.Text.RegularExpressions.Regex.Replace(
+                cadena, @"(Password|Pwd)\s*=\s*[^;]*", "$1=********", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
             Directory.CreateDirectory(RutaClonado);
             Directory.CreateDirectory(RutaTemporales);

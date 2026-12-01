@@ -1,0 +1,97 @@
+<UserControl x:Class="GocDeployManager.UI.Shell.Pages.Configuracion.UsuariosTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <Grid Margin="0,16,0,0">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="16" />
+            <ColumnDefinition Width="380" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Lista -->
+        <Grid Grid.Column="0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <ui:Card Padding="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                     HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                <DataGrid x:Name="grid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                          HeadersVisibility="Column" SelectionMode="Single" BorderThickness="0"
+                          SelectionChanged="Grid_SelectionChanged">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Usuario" Binding="{Binding NombreUsuario}" Width="130" />
+                        <DataGridTextColumn Header="Nombre" Binding="{Binding NombreVisible}" Width="*" MinWidth="150" />
+                        <DataGridTextColumn Header="Rol" Binding="{Binding Rol}" Width="120" />
+                        <DataGridTextColumn Header="Activo" Binding="{Binding Activo}" Width="70" />
+                        <DataGridTextColumn Header="Bitbucket" Binding="{Binding Bitbucket}" Width="120" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </ui:Card>
+            <ui:Button Grid.Row="1" Content="Nuevo usuario" Icon="{ui:SymbolIcon PersonAdd24}" Click="Nuevo_Click"
+                       Margin="0,12,0,0" />
+        </Grid>
+
+        <!-- Panel derecho -->
+        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <ui:InfoBar x:Name="barra" IsClosable="True" Margin="0,0,0,12" />
+
+                <TextBlock x:Name="placeholder" Text="Selecciona un usuario o crea uno nuevo."
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,24,0,0"
+                           HorizontalAlignment="Center" />
+
+                <!-- Nuevo usuario -->
+                <ui:Card x:Name="panelNuevo" Padding="16" Visibility="Collapsed">
+                    <StackPanel>
+                        <TextBlock Text="Nuevo usuario" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12" />
+                        <ui:TextBox x:Name="nuUsuario" PlaceholderText="Usuario" />
+                        <ui:TextBox x:Name="nuNombre" PlaceholderText="Nombre para mostrar" Margin="0,8,0,0" />
+                        <ComboBox x:Name="nuRol" HorizontalAlignment="Stretch" Margin="0,8,0,0" />
+                        <ui:PasswordBox x:Name="nuClave" PlaceholderText="Contraseña inicial" Margin="0,8,0,0" />
+                        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                            <ui:Button Content="Crear" Appearance="Primary" Click="Crear_Click" Margin="0,0,8,0" />
+                            <ui:Button Content="Cancelar" Click="CancelarNuevo_Click" />
+                        </StackPanel>
+                    </StackPanel>
+                </ui:Card>
+
+                <!-- Detalle -->
+                <StackPanel x:Name="panelDetalle" Visibility="Collapsed">
+                    <TextBlock x:Name="lblUsuario" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+
+                    <ui:Card Padding="16" Margin="0,12,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Rol y estado" FontWeight="SemiBold" Margin="0,0,0,8" />
+                            <ComboBox x:Name="comboRol" HorizontalAlignment="Stretch" />
+                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                <ui:Button Content="Guardar rol" Click="GuardarRol_Click" Margin="0,0,8,0" />
+                                <ui:Button x:Name="btnEstado" Content="Desactivar" Click="Estado_Click" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ui:Card>
+
+                    <ui:Card Padding="16" Margin="0,12,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Resetear contraseña" FontWeight="SemiBold" Margin="0,0,0,8" />
+                            <ui:PasswordBox x:Name="rsClave" PlaceholderText="Nueva contraseña" />
+                            <ui:Button Content="Resetear" Click="Resetear_Click" Margin="0,12,0,0" />
+                        </StackPanel>
+                    </ui:Card>
+
+                    <ui:Card Padding="16" Margin="0,12,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Credenciales de Bitbucket" FontWeight="SemiBold" />
+                            <TextBlock x:Name="lblBitbucket" Margin="0,4,0,8"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <ui:TextBox x:Name="bbUsuario" PlaceholderText="Usuario de Bitbucket" />
+                            <ui:PasswordBox x:Name="bbClave" PlaceholderText="Contraseña / app password" Margin="0,8,0,0" />
+                            <ui:Button Content="Guardar credenciales" Click="Bitbucket_Click" Margin="0,12,0,0" />
+                        </StackPanel>
+                    </ui:Card>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>
