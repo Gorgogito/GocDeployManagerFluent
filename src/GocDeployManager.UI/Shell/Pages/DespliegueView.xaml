@@ -3,12 +3,15 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       Title="Despliegue"
+      ScrollViewer.VerticalScrollBarVisibility="Disabled"
       Foreground="{DynamicResource TextFillColorPrimaryBrush}">
     <Page.Resources>
         <BooleanToVisibilityConverter x:Key="BoolAVisibilidad" />
     </Page.Resources>
 
-    <Grid Margin="32,16,32,24">
+    <!-- Alto acotado al área visible: el NavigationView mide la página con alto infinito. -->
+    <Border Padding="32,16,32,24" Height="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType={x:Type ScrollViewer}}}">
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -113,8 +116,7 @@
         </ui:Card>
 
         <!-- Salida -->
-        <ui:Card Grid.Row="4" Margin="0,16,0,0" Padding="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
-                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+        <Border Grid.Row="4" Margin="0,16,0,0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Style="{StaticResource PanelContenedor}" ClipToBounds="True">
             <ListBox x:Name="listaLog" ItemsSource="{Binding Log}" BorderThickness="0" Background="Transparent"
                      ScrollViewer.HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12"
                      SelectionMode="Extended" Padding="8">
@@ -152,6 +154,7 @@
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
-        </ui:Card>
+        </Border>
     </Grid>
+    </Border>
 </Page>

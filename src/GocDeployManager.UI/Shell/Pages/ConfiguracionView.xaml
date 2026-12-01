@@ -3,8 +3,11 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       Title="Configuración"
+      ScrollViewer.VerticalScrollBarVisibility="Disabled"
       Foreground="{DynamicResource TextFillColorPrimaryBrush}">
-    <Grid Margin="32,16,32,24">
+    <!-- Alto acotado al área visible: el NavigationView mide la página con alto infinito. -->
+    <Border Padding="32,16,32,24" Height="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType={x:Type ScrollViewer}}}">
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -18,4 +21,5 @@
 
         <TabControl x:Name="pestanas" Grid.Row="1" />
     </Grid>
+    </Border>
 </Page>

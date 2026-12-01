@@ -15,9 +15,9 @@
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <ui:Card Padding="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
-                     HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
-                <ListBox x:Name="lista" BorderThickness="0" Background="Transparent" SelectionChanged="Lista_SelectionChanged">
+            <Border HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Style="{StaticResource PanelContenedor}" ClipToBounds="True">
+                <ListBox x:Name="lista" BorderThickness="0" Background="Transparent" SelectionChanged="Lista_SelectionChanged"
+                         ItemContainerStyle="{StaticResource ItemListaSutil}">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Margin="4,4">
@@ -28,7 +28,7 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
-            </ui:Card>
+            </Border>
             <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,12,0,0">
                 <ui:Button Content="Nuevo" Icon="{ui:SymbolIcon Add24}" Click="Nuevo_Click" Margin="0,0,8,0" />
                 <ui:Button Content="Eliminar" Icon="{ui:SymbolIcon Delete24}" Click="Eliminar_Click" />
@@ -62,8 +62,7 @@
                     </StackPanel>
                 </Grid>
 
-                <ui:Card Grid.Row="2" Padding="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
-                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                <Border Grid.Row="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Style="{StaticResource PanelContenedor}" ClipToBounds="True">
                     <DataGrid x:Name="gridSistemas" AutoGenerateColumns="False" CanUserAddRows="False"
                               HeadersVisibility="Column" SelectionMode="Single" BorderThickness="0">
                         <DataGrid.Columns>
@@ -72,7 +71,7 @@
                             <DataGridTextColumn Header="Ruta de destino" Binding="{Binding RutaDestino, UpdateSourceTrigger=PropertyChanged}" Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
-                </ui:Card>
+                </Border>
 
                 <ui:InfoBar x:Name="barra" Grid.Row="3" IsClosable="True" Margin="0,12,0,0" />
 

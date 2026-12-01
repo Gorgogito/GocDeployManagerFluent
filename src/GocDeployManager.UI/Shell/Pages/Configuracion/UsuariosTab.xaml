@@ -15,8 +15,7 @@
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <ui:Card Padding="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
-                     HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+            <Border HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Style="{StaticResource PanelContenedor}" ClipToBounds="True">
                 <DataGrid x:Name="grid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
                           HeadersVisibility="Column" SelectionMode="Single" BorderThickness="0"
                           SelectionChanged="Grid_SelectionChanged">
@@ -28,7 +27,7 @@
                         <DataGridTextColumn Header="Bitbucket" Binding="{Binding Bitbucket}" Width="120" />
                     </DataGrid.Columns>
                 </DataGrid>
-            </ui:Card>
+            </Border>
             <ui:Button Grid.Row="1" Content="Nuevo usuario" Icon="{ui:SymbolIcon PersonAdd24}" Click="Nuevo_Click"
                        Margin="0,12,0,0" />
         </Grid>
