@@ -5,6 +5,7 @@
     <Project Path="src/GocDeployManager.Application/GocDeployManager.Application.csproj" />
     <Project Path="src/GocDeployManager.Infrastructure/GocDeployManager.Infrastructure.csproj" />
     <Project Path="src/GocDeployManager.Services/GocDeployManager.Services.csproj" />
+    <Project Path="src/GocDeployManager.UI/GocDeployManager.UI.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/GocDeployManager.Application.Tests/GocDeployManager.Application.Tests.csproj" />
