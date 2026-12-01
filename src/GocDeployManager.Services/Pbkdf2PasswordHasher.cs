@@ -44,8 +44,7 @@ namespace GocDeployManager.Services
 
         private static byte[] CalcularHash(string contrasenaPlano, byte[] sal)
         {
-            using (var derivador = new Rfc2898DeriveBytes(contrasenaPlano, sal, Iteraciones, HashAlgorithmName.SHA256))
-                return derivador.GetBytes(TamanoHashBytes);
+            return Rfc2898DeriveBytes.Pbkdf2(contrasenaPlano, sal, Iteraciones, HashAlgorithmName.SHA256, TamanoHashBytes);
         }
 
         private static bool SonIguales(byte[] a, byte[] b)

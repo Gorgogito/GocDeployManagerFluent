@@ -4,3 +4,4 @@ obj/
 *.user
 Data/
 appsettings.local.json
+artifacts/

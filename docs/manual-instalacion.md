@@ -1,0 +1,122 @@
+# Guía de instalación (TI)
+
+## Requisitos del equipo del usuario
+
+| Requisito | Detalle |
+|---|---|
+| Sistema operativo | Windows 10 / 11, 64 bits |
+| .NET | **No hace falta instalarlo**: el paquete incluye el runtime |
+| Git | `git.exe` en el `PATH` |
+| MSBuild | `C:\Windows\Microsoft.NET\Framework64\v4.0.30319\MSBuild.exe` (MSBuild de .NET Framework 4, instalación estándar de Visual Studio). Configurable (`RutaMsBuildExe`) |
+| Red | Acceso al SQL Server de la aplicación, a Bitbucket y a las rutas de destino de los despliegues |
+| Permisos | **No requiere administrador** para instalar. Los despliegues se ejecutan con la sesión del propio usuario, que debe tener escritura en las carpetas destino |
+
+> El modelo es una instalación por usuario: cada operador despliega con **sus** permisos de Windows. No hay una cuenta
+> de servicio compartida.
+
+## Base de datos (una sola vez, la ejecuta un DBA)
+
+1. Cree la base (por ejemplo `GocDeployManager`).
+2. Ejecute [`sql/schema-sql-server.sql`](../sql/schema-sql-server.sql). Es idempotente: puede ejecutarse varias veces.
+3. Otorgue a los usuarios de la aplicación permisos de lectura/escritura sobre las tablas. **La aplicación nunca
+   crea ni modifica tablas**, salvo `RamaConfigurada`, que se crea sola (con `master` y `develop`) la primera vez si el
+   login tiene permiso; si no lo tiene, el error pedirá ejecutar el script.
+
+Se recomienda **autenticación integrada de Windows** (`Integrated Security=true`) para no guardar contraseñas.
+
+## Instalar
+
+1. Descomprima **todo** `GocDeployManager-<versión>.zip` en una carpeta cualquiera.
+2. Ejecute `Instalar.cmd` (doble clic) o, para dejar la conexión configurada:
+
+```bat
+Instalar.cmd -CadenaConexion "Server=SERVIDOR\INSTANCIA;Database=GocDeployManager;Integrated Security=true;TrustServerCertificate=true;"
+```
+
+Opciones de `install.ps1` (se pasan a través de `Instalar.cmd`):
+
+| Parámetro | Efecto |
+|---|---|
+| `-CadenaConexion "<cadena>"` | Escribe la conexión en `appsettings.local.json` |
+| `-Destino "<carpeta>"` | Instala en otra carpeta (por defecto `%LOCALAPPDATA%\Programs\GocDeployManager`) |
+| `-AccesoDirectoEscritorio` | Crea además un acceso directo en el escritorio |
+| `-SinAccesos` | No crea accesos directos (despliegue automatizado) |
+
+La instalación:
+
+- copia la aplicación a `%LOCALAPPDATA%\Programs\GocDeployManager`;
+- crea el acceso directo del menú Inicio;
+- registra la desinstalación en *Aplicaciones instaladas* (solo para ese usuario, en `HKCU`).
+
+### Instalación masiva (scripting)
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 `
+  -CadenaConexion "Server=SERVIDOR\INSTANCIA;Database=GocDeployManager;Integrated Security=true;TrustServerCertificate=true;" `
+  -AccesoDirectoEscritorio
+```
+
+Debe ejecutarse en el contexto de cada usuario (instala en su perfil).
+
+## Primer arranque
+
+Con la base vacía, el login ofrece **crear el usuario administrador**. Después, en *Configuración*, el administrador carga
+sistemas, ambientes, ramas y usuarios (ver el [manual de usuario](manual-usuario.md)).
+
+## Configuración del equipo
+
+Los archivos junto al ejecutable:
+
+| Archivo | Uso |
+|---|---|
+| `appsettings.json` | Valores por defecto. **Se reemplaza al actualizar; no editar** |
+| `appsettings.local.json` | Configuración de este equipo. **Se conserva al actualizar** |
+
+Claves disponibles (todas opcionales en el archivo local, salvo la conexión):
+
+```json
+{
+  "CadenaConexionSqlServer": "Server=SERVIDOR\\INSTANCIA;Database=GocDeployManager;Integrated Security=true;TrustServerCertificate=true;",
+  "RutaMsBuildExe": "C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\MSBuild.exe",
+  "RutaGitExe": "git.exe",
+  "Rutas": {
+    "Clonado": ".\\Data\\Clonado",
+    "Temporales": ".\\Data\\Temp",
+    "Logs": ".\\Data\\Logs",
+    "Configuracion": ".\\Data\\Config"
+  }
+}
+```
+
+Las rutas relativas se resuelven desde la carpeta de instalación. Los cambios se aplican al reiniciar la aplicación.
+La pestaña *Configuración › General* muestra los valores efectivos (con la contraseña de la conexión oculta).
+
+La preferencia de tema del usuario se guarda en `%APPDATA%\GocDeployManager\preferencias.json`.
+
+## Actualizar
+
+Descomprima el ZIP nuevo y ejecute `Instalar.cmd` otra vez. Si la aplicación está abierta, se cierra. Se conservan
+`appsettings.local.json` y la carpeta `Data` (clonados, logs, reglas de exclusión).
+
+## Desinstalar
+
+Desde *Aplicaciones instaladas* de Windows, o con `Desinstalar.cmd` en la carpeta de instalación. Por defecto se
+conservan la configuración local y `Data`; para borrarlas también (y las preferencias del usuario):
+
+```bat
+Desinstalar.cmd -EliminarDatos
+```
+
+## Solución de problemas
+
+| Síntoma | Causa probable |
+|---|---|
+| Al abrir: «No se pudo iniciar GocDeployManager… Failed to load configuration…» | `appsettings.local.json` con JSON inválido (por ejemplo, barras `\` sin duplicar dentro de una cadena: debe ser `\\`) |
+| En el login: «No se pudo conectar con la base de datos» | Cadena de conexión incorrecta, servidor inaccesible o sin permisos; revise `appsettings.local.json` |
+| Error de tabla inexistente | No se ejecutó `sql/schema-sql-server.sql` en esa base |
+| «Tu usuario no tiene credenciales de Bitbucket configuradas» | Un administrador debe cargarlas en *Configuración › Usuarios* |
+| Falla el clonado | `git.exe` no está en el `PATH`, o credenciales de Bitbucket inválidas |
+| Falla la compilación | MSBuild de .NET Framework 4 no está en la ruta configurada |
+| Falla la copia al destino | El usuario de Windows no tiene escritura en la ruta destino del ambiente |
+
+Los logs están en `Data\Logs`, junto a la aplicación. El detalle completo de cada despliegue queda en el *Historial*.

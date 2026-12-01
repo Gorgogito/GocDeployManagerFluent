@@ -1,0 +1,46 @@
+GocDeployManager - instalacion
+==============================
+
+Requisitos
+  - Windows 10 / 11 (64 bits). No hace falta instalar .NET: viene incluido.
+  - Git instalado y disponible en el PATH (git.exe).
+  - Visual Studio / MSBuild de .NET Framework 4 en la ruta estandar:
+    C:\Windows\Microsoft.NET\Framework64\v4.0.30319\MSBuild.exe
+  - Acceso de red al SQL Server de la aplicacion, con las tablas ya creadas
+    (script sql\schema-sql-server.sql, lo ejecuta un DBA).
+
+Instalar (no requiere permisos de administrador)
+  1. Descomprima TODO el ZIP en una carpeta cualquiera.
+  2. Ejecute Instalar.cmd (doble clic).
+
+  Para dejar configurada la conexion al instalar, desde una consola en esa carpeta:
+    Instalar.cmd -CadenaConexion "Server=SERVIDOR\INSTANCIA;Database=GocDeployManager;Integrated Security=true;TrustServerCertificate=true;"
+
+  Otras opciones:
+    -AccesoDirectoEscritorio     crea ademas un acceso directo en el escritorio
+    -Destino "D:\Apps\Goc"       instala en otra carpeta
+    -SinAccesos                  no crea accesos directos
+
+  Se instala en %LOCALAPPDATA%\Programs\GocDeployManager y aparece en
+  "Aplicaciones instaladas" de Windows (solo para ese usuario).
+
+Actualizar
+  Descomprima el ZIP nuevo y ejecute Instalar.cmd otra vez. Se conservan la configuracion
+  local (appsettings.local.json) y la carpeta Data. Si la aplicacion esta abierta, se cierra.
+
+Configuracion
+  appsettings.json            valores por defecto (se reemplaza al actualizar; no editar)
+  appsettings.local.json      configuracion de este equipo (cadena de conexion, rutas, git, msbuild)
+
+  Ejemplo de appsettings.local.json:
+    {
+      "CadenaConexionSqlServer": "Server=SERVIDOR\\INSTANCIA;Database=GocDeployManager;Integrated Security=true;TrustServerCertificate=true;",
+      "RutaMsBuildExe": "C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\MSBuild.exe",
+      "RutaGitExe": "git.exe"
+    }
+
+  Se recomienda autenticacion integrada de Windows en la conexion; evite guardar contrasenas en el archivo.
+
+Desinstalar
+  Desde "Aplicaciones instaladas" de Windows, o ejecutando Desinstalar.cmd en la carpeta de instalacion.
+  Se conservan configuracion y datos; use "Desinstalar.cmd -EliminarDatos" para borrarlos tambien.

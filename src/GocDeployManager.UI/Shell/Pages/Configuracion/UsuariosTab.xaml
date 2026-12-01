@@ -22,8 +22,8 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Usuario" Binding="{Binding NombreUsuario}" Width="130" />
                         <DataGridTextColumn Header="Nombre" Binding="{Binding NombreVisible}" Width="*" MinWidth="150" />
-                        <DataGridTextColumn Header="Rol" Binding="{Binding Rol}" Width="120" />
-                        <DataGridTextColumn Header="Activo" Binding="{Binding Activo}" Width="70" />
+                        <DataGridTextColumn Header="Rol" Binding="{Binding Rol}" Width="Auto" MinWidth="120" />
+                        <DataGridTextColumn Header="Activo" Binding="{Binding Activo}" Width="Auto" MinWidth="70" />
                         <DataGridTextColumn Header="Bitbucket" Binding="{Binding Bitbucket}" Width="120" />
                     </DataGrid.Columns>
                 </DataGrid>
