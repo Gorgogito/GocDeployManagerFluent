@@ -13,7 +13,9 @@
 
   <ItemGroup>
     <Content Include="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="appsettings.local.json" CopyToOutputDirectory="PreserveNewest" Condition="Exists('appsettings.local.json')" />
     <Content Include="NLog.config" CopyToOutputDirectory="PreserveNewest" />
+    <Resource Include="app.ico" />
   </ItemGroup>
 
   <ItemGroup>

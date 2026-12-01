@@ -28,12 +28,21 @@ namespace GocDeployManager.UI.Shell
             Loaded += (s, e) => navegacion.Navigate(typeof(DespliegueView));
         }
 
+        // Las páginas se conservan: un despliegue en curso no debe perderse al navegar.
+        private readonly System.Collections.Generic.Dictionary<Type, object> _paginas =
+            new System.Collections.Generic.Dictionary<Type, object>();
+
         private object CrearPagina(Type tipo)
         {
-            if (tipo == typeof(DespliegueView)) return new DespliegueView(_bootstrapper, _sesion);
-            if (tipo == typeof(HistorialView)) return new HistorialView(_bootstrapper, _sesion);
-            if (tipo == typeof(ConfiguracionView)) return new ConfiguracionView(_bootstrapper, _sesion);
-            return null;
+            if (_paginas.TryGetValue(tipo, out var existente)) return existente;
+
+            object pagina = null;
+            if (tipo == typeof(DespliegueView)) pagina = new DespliegueView(_bootstrapper, _sesion);
+            else if (tipo == typeof(HistorialView)) pagina = new HistorialView(_bootstrapper, _sesion);
+            else if (tipo == typeof(ConfiguracionView)) pagina = new ConfiguracionView(_bootstrapper, _sesion);
+
+            if (pagina != null) _paginas[tipo] = pagina;
+            return pagina;
         }
 
         private sealed class ProveedorDePaginas : INavigationViewPageProvider

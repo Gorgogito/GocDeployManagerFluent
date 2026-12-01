@@ -2,18 +2,156 @@
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-      Title="Despliegue">
-    <Grid Margin="32,24">
-        <StackPanel>
+      Title="Despliegue"
+      Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+    <Page.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolAVisibilidad" />
+    </Page.Resources>
+
+    <Grid Margin="32,16,32,24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,20">
             <TextBlock Text="Despliegue" FontSize="28" FontWeight="SemiBold" />
-            <TextBlock Text="Selecciona ambiente, sistemas y rama para desplegar." Margin="0,4,0,24"
-                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-            <ui:Card Padding="20">
-                <StackPanel Orientation="Horizontal">
-                    <ui:SymbolIcon Symbol="Rocket24" FontSize="28" Margin="0,0,16,0" />
-                    <TextBlock x:Name="lblSesion" VerticalAlignment="Center" />
-                </StackPanel>
-            </ui:Card>
+            <TextBlock Text="Selecciona qué desplegar y dónde. El progreso se muestra en tiempo real."
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,4,0,0" />
         </StackPanel>
+
+        <!-- Configuración -->
+        <ui:Card Grid.Row="1" Padding="20" HorizontalAlignment="Stretch" IsEnabled="{Binding NoEstaDesplegando}">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="170" />
+                        <ColumnDefinition Width="*" MinWidth="200" />
+                        <ColumnDefinition Width="220" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                        <TextBlock Text="Tipo" Margin="0,0,0,6" />
+                        <ComboBox ItemsSource="{Binding Tipos}" SelectedIndex="{Binding TipoIndex}" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Margin="0,0,16,0">
+                        <TextBlock Text="Referencia" Margin="0,0,0,6" />
+                        <ui:TextBox Text="{Binding TextoReferencia, UpdateSourceTrigger=PropertyChanged}"
+                                    PlaceholderText="{Binding Sugerencia}"
+                                    Visibility="{Binding UsaTexto, Converter={StaticResource BoolAVisibilidad}}" />
+                        <ComboBox ItemsSource="{Binding Ramas}" SelectedItem="{Binding RamaSeleccionada}"
+                                  HorizontalAlignment="Stretch"
+                                  Visibility="{Binding UsaListaRamas, Converter={StaticResource BoolAVisibilidad}}" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Ambiente" Margin="0,0,0,6" />
+                        <ComboBox ItemsSource="{Binding Ambientes}" SelectedItem="{Binding AmbienteSeleccionado}"
+                                  DisplayMemberPath="Nombre" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                </Grid>
+
+                <Grid Margin="0,20,0,6">
+                    <TextBlock Text="Sistemas" VerticalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <ui:Button Content="Todos" Appearance="Transparent"
+                                   Command="{Binding SeleccionarTodosCommand}" CommandParameter="True" />
+                        <ui:Button Content="Ninguno" Appearance="Transparent"
+                                   Command="{Binding SeleccionarTodosCommand}" CommandParameter="False" />
+                    </StackPanel>
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Sistemas}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <CheckBox Content="{Binding Nombre}" IsChecked="{Binding Seleccionado}" MinWidth="0" Margin="0,0,24,0" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <ui:InfoBar Severity="Error" IsClosable="False" Margin="0,16,0,0"
+                            Message="{Binding MensajeError}" IsOpen="{Binding HayError, Mode=OneWay}" />
+
+                <ui:Button Content="{Binding TextoBoton}" Appearance="Primary" Icon="{ui:SymbolIcon Rocket24}"
+                           Command="{Binding IniciarCommand}" HorizontalAlignment="Left" Margin="0,16,0,0" Padding="20,10" />
+            </StackPanel>
+        </ui:Card>
+
+        <!-- Resultado -->
+        <ui:InfoBar Grid.Row="2" Margin="0,16,0,0" IsClosable="True"
+                    Severity="{Binding SeveridadResultado}" Message="{Binding MensajeResultado}"
+                    IsOpen="{Binding HayResultado, Mode=TwoWay}" />
+
+        <!-- Progreso -->
+        <ui:Card Grid.Row="3" Margin="0,16,0,0" Padding="20,14" HorizontalAlignment="Stretch">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding EtapaTexto}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal">
+                    <TextBlock Text="{Binding Progreso, StringFormat={}{0:0}%}"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,16,0" />
+                    <ui:SymbolIcon Symbol="Timer24" Margin="0,0,6,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Text="{Binding Tiempo}" FontFamily="Consolas" />
+                </StackPanel>
+                <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Margin="0,10,0,0" Minimum="0" Maximum="100" Value="{Binding Progreso}" />
+            </Grid>
+        </ui:Card>
+
+        <!-- Salida -->
+        <ui:Card Grid.Row="4" Margin="0,16,0,0" Padding="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+            <ListBox x:Name="listaLog" ItemsSource="{Binding Log}" BorderThickness="0" Background="Transparent"
+                     ScrollViewer.HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12"
+                     SelectionMode="Extended" Padding="8">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="Margin" Value="0" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <ContentPresenter />
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="{Binding Fondo}" CornerRadius="3" Padding="8,2" Margin="0,1">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding Hora}" Width="90" Opacity="0.55" />
+                                <TextBlock Text="{Binding Mensaje}" FontWeight="{Binding Peso}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding TieneColor}" Value="True">
+                                                    <Setter Property="Foreground" Value="{Binding Texto}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </ui:Card>
     </Grid>
 </Page>
