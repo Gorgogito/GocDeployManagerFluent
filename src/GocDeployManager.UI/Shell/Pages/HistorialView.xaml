@@ -83,10 +83,10 @@
                                     <Border CornerRadius="10" Padding="10,2" HorizontalAlignment="Left" VerticalAlignment="Center">
                                         <Border.Style>
                                             <Style TargetType="Border">
-                                                <Setter Property="Background" Value="#33F85149" />
+                                                <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding EsExitoso}" Value="True">
-                                                        <Setter Property="Background" Value="#333FB950" />
+                                                        <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBackgroundBrush}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -94,10 +94,10 @@
                                         <TextBlock Text="{Binding Resultado}" FontSize="12" FontWeight="SemiBold">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
-                                                    <Setter Property="Foreground" Value="#F85149" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding EsExitoso}" Value="True">
-                                                            <Setter Property="Foreground" Value="#3FB950" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>

@@ -42,13 +42,19 @@ namespace GocDeployManager.UI.Shell.Pages
         private const int TipoRamaEstandar = 1;
         private const int TipoOtraRama = 2;
 
-        private static readonly Brush Exito = Congelar(0x3F, 0xB9, 0x50);
-        private static readonly Brush Peligro = Congelar(0xF8, 0x51, 0x49);
-        private static readonly Brush Advertencia = Congelar(0xD2, 0x99, 0x22);
-        private static readonly Brush Debug = Congelar(0x8B, 0x94, 0x9E);
-        private static readonly Brush Etapa = Congelar(0x1F, 0x6F, 0xEB);
-        private static readonly Brush Blanco = Congelar(0xFF, 0xFF, 0xFF);
+        // Colores tomados del tema vigente al emitir cada mensaje (claro/oscuro); el respaldo solo
+        // se usa si el recurso no existe.
+        private static Brush Exito => Recurso("SystemFillColorSuccessBrush", 0x3F, 0xB9, 0x50);
+        private static Brush Peligro => Recurso("SystemFillColorCriticalBrush", 0xF8, 0x51, 0x49);
+        private static Brush Advertencia => Recurso("SystemFillColorCautionBrush", 0xD2, 0x99, 0x22);
+        private static Brush Debug => Recurso("TextFillColorSecondaryBrush", 0x8B, 0x94, 0x9E);
+        private static Brush Etapa => Recurso("AccentFillColorDefaultBrush", 0x1F, 0x6F, 0xEB);
+        // Texto legible sobre los fondos de color anteriores (oscuro en tema oscuro, claro en tema claro).
+        private static Brush Blanco => Recurso("TextOnAccentFillColorPrimaryBrush", 0xFF, 0xFF, 0xFF);
         private static readonly Brush Transparente = Brushes.Transparent;
+
+        private static Brush Recurso(string clave, byte r, byte g, byte b)
+            => System.Windows.Application.Current?.TryFindResource(clave) as Brush ?? Congelar(r, g, b);
 
         private readonly Bootstrapper _bootstrapper;
         private readonly SesionUsuario _sesion;

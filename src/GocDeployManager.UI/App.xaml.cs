@@ -1,6 +1,7 @@
 using System;
 using System.Windows;
 using GocDeployManager.UI.Login;
+using GocDeployManager.UI.Tema;
 
 namespace GocDeployManager.UI
 {
@@ -31,6 +32,7 @@ namespace GocDeployManager.UI
                 return;
             }
 
+            TemaManager.Iniciar();
             new LoginWindow(bootstrapper).Show();
         }
     }

@@ -3,6 +3,7 @@ using System.Windows;
 using GocDeployManager.Application.Auth;
 using GocDeployManager.Domain.Entities;
 using GocDeployManager.UI.Shell.Pages;
+using GocDeployManager.UI.Tema;
 using Wpf.Ui.Abstractions;
 using Wpf.Ui.Controls;
 
@@ -25,7 +26,31 @@ namespace GocDeployManager.UI.Shell
                 ? Visibility.Visible
                 : Visibility.Collapsed;
 
-            Loaded += (s, e) => navegacion.Navigate(typeof(DespliegueView));
+            Loaded += (s, e) =>
+            {
+                TemaManager.Registrar(this);
+                ActualizarBotonTema();
+                navegacion.Navigate(typeof(DespliegueView));
+            };
+        }
+
+        private void Tema_Click(object sender, RoutedEventArgs e)
+        {
+            TemaManager.Establecer(TemaManager.Siguiente(TemaManager.Modo));
+            ActualizarBotonTema();
+        }
+
+        private void ActualizarBotonTema()
+        {
+            var modo = TemaManager.Modo;
+            var siguiente = TemaManager.Siguiente(modo);
+            btnTema.Icon = new SymbolIcon
+            {
+                Symbol = modo == ModoTema.Claro ? SymbolRegular.WeatherSunny24
+                       : modo == ModoTema.Oscuro ? SymbolRegular.WeatherMoon24
+                       : SymbolRegular.Desktop24,
+            };
+            btnTema.ToolTip = $"Tema: {TemaManager.Describir(modo)} (clic para cambiar a {TemaManager.Describir(siguiente)})";
         }
 
         // Las páginas se conservan: un despliegue en curso no debe perderse al navegar.

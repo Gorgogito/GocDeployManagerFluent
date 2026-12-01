@@ -17,6 +17,10 @@
             <ui:TitleBar.Icon>
                 <ui:ImageIcon Source="pack://application:,,,/GocDeployManager;component/app.ico" />
             </ui:TitleBar.Icon>
+            <ui:TitleBar.TrailingContent>
+                <ui:Button x:Name="btnTema" Appearance="Transparent" Padding="10,6" Margin="0,0,4,0"
+                           VerticalAlignment="Center" Click="Tema_Click" />
+            </ui:TitleBar.TrailingContent>
         </ui:TitleBar>
 
         <ui:NavigationView x:Name="navegacion" Grid.Row="1" IsBackButtonVisible="Collapsed"

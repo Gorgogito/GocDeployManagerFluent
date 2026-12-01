@@ -19,9 +19,6 @@ namespace GocDeployManager.UI.Shell.Pages
         private const string TodosSistemas = "Todos";
         private const string CualquierResultado = "Todos";
 
-        private static readonly Brush ColorExito = Congelar(0x3F, 0xB9, 0x50);
-        private static readonly Brush ColorFallo = Congelar(0xF8, 0x51, 0x49);
-
         private sealed class Fila
         {
             public string Fecha { get; set; }
@@ -153,7 +150,9 @@ namespace GocDeployManager.UI.Shell.Pages
             var exitoso = d.Resultado == ResultadoDespliegue.Exitoso;
             dGoc.Text = d.Goc;
             dResultado.Text = d.Resultado.ToString();
-            dResultado.Foreground = exitoso ? ColorExito : ColorFallo;
+            // Referencias dinámicas: el color sigue al tema si se cambia con el detalle abierto.
+            dResultado.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty,
+                exitoso ? "SystemFillColorSuccessBrush" : "SystemFillColorCriticalBrush");
             dFecha.Text = d.FechaHora.ToString("yyyy-MM-dd HH:mm:ss");
             dRama.Text = d.Rama;
             dAmbiente.Text = d.Ambiente;
@@ -162,9 +161,8 @@ namespace GocDeployManager.UI.Shell.Pages
             dUsuarioWin.Text = $"{d.UsuarioWindows} @ {d.Equipo}";
             dTiempos.Text = $"Compilación {d.TiempoCompilacion:hh\\:mm\\:ss}  ·  Despliegue {d.TiempoDespliegue:hh\\:mm\\:ss}";
             dErrores.Text = string.IsNullOrEmpty(d.Errores) ? "(ninguno)" : d.Errores;
-            dErrores.Foreground = exitoso || string.IsNullOrEmpty(d.Errores)
-                ? (Brush)FindResource("TextFillColorPrimaryBrush")
-                : ColorFallo;
+            dErrores.SetResourceReference(System.Windows.Controls.TextBox.ForegroundProperty,
+                exitoso || string.IsNullOrEmpty(d.Errores) ? "TextFillColorPrimaryBrush" : "SystemFillColorCriticalBrush");
             dObservaciones.Text = string.IsNullOrEmpty(d.Observaciones) ? "(ninguna)" : d.Observaciones;
         }
 

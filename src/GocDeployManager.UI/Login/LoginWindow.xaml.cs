@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Input;
 using GocDeployManager.Domain.Entities;
 using GocDeployManager.UI.Shell;
+using GocDeployManager.UI.Tema;
 using Wpf.Ui.Controls;
 
 namespace GocDeployManager.UI.Login
@@ -15,7 +16,11 @@ namespace GocDeployManager.UI.Login
         {
             _bootstrapper = bootstrapper;
             InitializeComponent();
-            Loaded += (s, e) => Inicializar();
+            Loaded += (s, e) =>
+            {
+                TemaManager.Registrar(this);
+                Inicializar();
+            };
         }
 
         private void Inicializar()
