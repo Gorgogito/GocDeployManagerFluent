@@ -31,7 +31,7 @@ Igual que el original (Clean Architecture); las cinco capas de lógica se copiar
 | `Common` | `Guard`, `Result` / `Result<T>` |
 | `Domain` | Entidades e interfaces |
 | `Application` | Casos de uso: `DeploymentOrchestrator`, `AuthenticationService`, `UserManagementService`, `AmbienteManagementService`, `SistemaManagementService`, `RamaManagementService`, `HistorialQueryService` |
-| `Infrastructure` | `GitClient`, `MsBuildRunner`, `FileDeployer`, repos `SqlServer*`, `JsonExclusionRulesRepository` |
+| `Infrastructure` | `GitClient`, `MsBuildRunner`, `FileDeployer`, repos `SqlServer*`, `SqlServerExclusionRulesRepository` |
 | `Services` | `NLogAppLogger`, `DpapiCredentialProtector`, `Pbkdf2PasswordHasher` |
 | `UI` (nuevo) | WPF UI. `Bootstrapper` = composition root |
 
@@ -48,6 +48,11 @@ Estructura de la UI (`src/GocDeployManager.UI`):
 
 Despliegue y Historial usan MVVM / code-behind según la complejidad; Configuración es code-behind simple por pestaña
 (formularios maestro-detalle). No hay un contenedor de DI: se mantiene el `Bootstrapper` manual del original.
+
+**Despliegue desde carpeta local** (2026-12-10, no existe en el original): `ReferenciaDespliegue.DesdeCarpetaLocal` y un
+constructor de `SolicitudDespliegue` con una carpeta por sistema. El orquestador revisa todas las carpetas antes de
+empezar, omite el clonado y guarda las rutas en `Observaciones` (sin cambios de esquema). La UI recuerda las carpetas en
+`%APPDATA%\GocDeployManager\carpetas-locales.json`. No está restringido por ambiente (también permite Producción).
 
 ## 3. Diferencias respecto al original
 
@@ -130,12 +135,23 @@ problema que motivó la decisión de plataforma). Ver [manual-instalacion.md](ma
 | 2026-12-01 | UI: shell Fluent, login, Despliegue (MVVM), Configuración (5 pestañas), Historial (filtros, detalle, Excel/PDF) |
 | 2026-12-01 | Tema Sistema/Claro/Oscuro; correcciones de layout (`ui:Card`, alto de páginas) |
 | 2026-12-01 | Instalador por usuario, global.json, PBKDF2 sin API obsoleta (111 tests), documentación |
+| 2026-12-10 | v2.1.0: despliegue desde **carpeta local** (sin git) para probar cambios no subidos; 115 tests |
+| 2026-12-16 | v2.2.0: íconos de estado sobre la barra de progreso (destello animado `Destello`, verde/rojo al terminar) |
+| 2026-12-30 | v2.3.0: respaldo automático antes de cada despliegue y reversión desde el Historial (`ZipRespaldoStore`, `RespaldoService`, `RespaldosWindow`); 128 tests |
+| 2026-12-30 | v2.3.0: confirmación escrita en ambientes críticos (`AmbientesCriticos`, `ConfirmarCriticoWindow`); 143 tests |
+| 2026-12-30 | v2.3.0: tiempos máximos en git/MSBuild y bloqueo por ambiente entre operadores (`EjecutorDeProcesos`, `SqlServerBloqueoDespliegue`); 160 tests |
+| 2026-12-30 | v2.3.0: verificación previa al despliegue (git, MSBuild, destinos escribibles, espacio libre; `VerificadorEntorno`); 177 tests |
+| 2026-12-30 | v2.3.0: reglas de exclusión editables y compartidas (tabla `ReglaExclusion`, pestaña Exclusiones); 214 tests |
+| 2026-12-30 | v2.3.0: CI (`scripts/ci.ps1`, GitHub Actions) y pruebas de despliegue de punta a punta con herramientas reales; 221 tests |
+| 2026-12-30 | v2.3.0: despliegue de varios sistemas en tres fases y reversión automática si falla una copia (`RestauradorDeRespaldos`); 234 tests |
 
 ## 8. Pendientes y deuda conocida
 
 **Sin validar todavía**
-- **Despliegue real de punta a punta** (Bitbucket + git + MSBuild + copia): solo se probó el flujo de pantalla y la
-  validación; los servicios de infraestructura tienen tests propios, pero falta una corrida real con un repo.
+- **Despliegue real de punta a punta**: desde v2.3.0 hay una corrida automatica real (`tests/GocDeployManager.EndToEnd.Tests`:
+  git.exe, MSBuild.exe de Framework, FileDeployer y LocalDB reales; Bitbucket se sustituye por un repositorio git local).
+  **Sigue sin probarse** contra Bitbucket real (autenticacion, repos grandes), contra los repos reales de SIT/IDI/ProPag (sus
+  proyectos .NET Framework, NuGet, rutas UNC de ambientes) ni con la interfaz.
 - **Escritura desde Configuración** (guardar/eliminar ambientes, sistemas, ramas, usuarios): se verificó que las
   pantallas cargan y se ven bien; las operaciones se apoyan en servicios con tests, pero no se ejercitaron desde la UI.
 - **Botones de exportación** del Historial: el exportador se probó aparte (Excel y PDF generan archivo); no se usó el
@@ -145,11 +161,101 @@ problema que motivó la decisión de plataforma). Ver [manual-instalacion.md](ma
 
 **Decisiones o mejoras abiertas**
 - **Licencia/alternativa para PDF** (ver sección 4).
-- **Reglas de exclusión**: `ExclusionRules.json` sigue siendo un archivo local sin pantalla de edición (igual que en el original).
+- ~~Reglas de exclusión editables~~: resuelto en v2.3.0 (ver abajo).
 - **Firma de código** del ejecutable y mecanismo de **actualización automática** (hoy: reinstalar el ZIP nuevo).
 - **Tests de interfaz**: no hay; la verificación visual fue manual.
-- Heredados del original (siguen vigentes): `GitClient`/`MsBuildRunner` usan `WaitForExit()` sin timeout; el primer
-  error aborta todo y no se revierte lo ya desplegado; `FileDeployer` borra en el destino lo que no está en el origen
-  sin respaldo previo; los mensajes de error en pantalla muestran solo la primera línea (el detalle queda en el historial).
+- Heredados del original (siguen vigentes): (`GitClient`/`MsBuildRunner` ya tienen timeout desde v2.3.0); el fallo parcial con varios sistemas se resolvió en v2.3.0 (ver abajo);
+  `FileDeployer` borra en el destino lo que no está en el origen
+  (desde v2.3.0 con respaldo previo, ver abajo); los mensajes de error en pantalla muestran solo la primera línea (el detalle queda en el historial).
 - **Seguridad del repo original**: su `App.config` versionado contiene la contraseña `sa` en texto plano y sigue en el
   historial de git. Conviene **rotarla**; este proyecto nuevo no la usa.
+
+**Respaldo y reversión (v2.3.0)**
+- Diseño: `IRespaldoStore` (Domain) → `ZipRespaldoStore` (ZIP + manifiesto `.json` en `Data\Respaldos\{ambiente}\{sistema}\`).
+  Sin tablas nuevas: el esquema lo administra un DBA. El orquestador respalda **después** de compilar y **antes** de copiar;
+  si falla el respaldo, aborta sin tocar el destino. Los ids de respaldo quedan en `Observaciones` del historial.
+- `RespaldoService.Restaurar` lee el ZIP, respalda el estado actual (la reversión es reversible), copia con `FileDeployer`
+  respetando exclusiones y registra una fila `REVERSIÓN` en el historial.
+- **Pendientes**: los respaldos son locales al equipo que despliega (usar `Rutas:Respaldos` en una carpeta compartida para
+  verlos desde otros equipos); no hay reversión automática si falla el sistema 2 de 3; no se probó la ventana
+  `RespaldosWindow` con un despliegue real; destinos muy grandes aumentan el tiempo de despliegue (el ZIP se crea antes de copiar).
+
+**Confirmación en ambientes críticos (v2.3.0)**
+- «Crítico» se define por nombre en `appsettings` (`AmbientesCriticos`, por defecto `Producción`), no en la base: el esquema
+  lo gestiona un DBA. Comparación sin mayúsculas ni tildes (`AmbientesCriticos`, con tests).
+- La confirmación vive en `DespliegueViewModel.ConfirmarCritico` (delegado que asigna la vista). Si el delegado falta, un
+  ambiente crítico **no se despliega** (falla cerrado). La ventana exige escribir el nombre del ambiente.
+- Pendiente: ventana sin probar visualmente; el nombre del ambiente es la única marca (no hay señal visual en la pantalla
+  principal de que el ambiente elegido es crítico).
+
+**Timeouts y bloqueo por ambiente (v2.3.0)**
+- `EjecutorDeProcesos` (Infrastructure) ejecuta git/MSBuild con salida en vivo y tiempo máximo opcional; al agotarse hace
+  `Kill(entireProcessTree: true)` (MSBuild lanza procesos hijos que, si no, mantienen abiertos los flujos y bloquean la espera).
+  Config `Tiempos:GitMinutos` (10) / `Tiempos:MsBuildMinutos` (30); 0 = sin límite. La copia de archivos (`FileDeployer`) **no** tiene timeout.
+- Bloqueo: `IBloqueoDespliegue` → `SqlServerBloqueoDespliegue`, tabla `DespliegueEnCurso` (PK = ambiente, autocreada como
+  `RamaConfigurada`). Latido cada 30 s, vencimiento 2 min, horas del servidor SQL (no de cada PC), `Serializable` +
+  `UPDLOCK/HOLDLOCK` y reintento ante interbloqueo (1205). Lo toman el orquestador y `RespaldoService.Restaurar`.
+- **Decisión: falla abierto.** Si la tabla no existe y no se puede crear (o la base no responde al pedir el bloqueo), se
+  avisa en la salida y se despliega igual: de lo contrario una instalación sin permiso de `CREATE TABLE` no podría desplegar.
+  Si se prefiere cerrar, basta tratar `NoDisponible` como `Ocupado` en el orquestador y en el servicio.
+- Un despliegue rechazado por ambiente ocupado **no** se registra en el historial (no hubo despliegue); sí en el log.
+- **Pendientes**: el bloqueo es por ambiente completo (dos sistemas distintos del mismo ambiente no pueden desplegarse a la
+  vez); no hay botón para liberar a la fuerza un ambiente (hay que esperar 2 min o borrar la fila); la carpeta de clonado
+  sigue siendo por equipo, no se bloquea entre instancias de la misma PC más allá del propio ambiente; sin probar con UI real.
+
+**Verificación previa (v2.3.0)**
+- `IVerificadorEntorno` → `VerificadorEntorno`. Se ejecuta tras tomar el bloqueo del ambiente y antes de clonar: git responde
+  (`--version`, 15 s), MSBuild existe, cada destino (y la carpeta de clonado, si hay git) admite escritura y tiene al menos
+  `Validacion:EspacioMinimoMB` libres. Reúne **todos** los problemas en un solo error («Verificación previa: a | b»), que
+  queda en el historial como despliegue fallido (etapa «Verificación previa»). En despliegue desde carpeta local no se exige git ni clonado.
+- La prueba de escritura crea y borra `.goc-prueba-<guid>.tmp` en el destino (o en su carpeta existente más cercana si aún no
+  existe). El espacio libre usa `GetDiskFreeSpaceEx`, que sí funciona con rutas UNC; si no se puede obtener → solo advertencia.
+- Añade un hito más al resumen de progreso («Verificando el entorno…»); el test de hitos se actualizó (8).
+- **Pendientes**: no verifica el espacio de la carpeta de respaldos ni valida credenciales de Bitbucket / alcance del repositorio
+  (un `git ls-remote` previo lo permitiría); la reversión (`RespaldoService`) no hace verificación previa; el espacio exigido es
+  fijo, no estimado según el tamaño real del contenido a copiar.
+
+**Reglas de exclusión editables (v2.3.0)**
+- Antes: `Data\Config\ExclusionRules.json` **por equipo**, sin pantalla: cada PC podía proteger archivos distintos (y un equipo sin
+  el archivo usaba solo `web.config`). Ahora: tabla `ReglaExclusion` compartida (`SqlServerExclusionRulesRepository`), pestaña
+  *Configuración › Exclusiones* y `ReglasExclusionService` (valida, rechaza duplicados sin distinguir mayúsculas y patrones
+  que coinciden con todo —`*`, `*.*`, `?`—; registra en el log quién cambió qué).
+- Migración sin script: la tabla se autocrea (como `RamaConfigurada`) y se **siembra una sola vez** con el JSON del equipo que
+  la crea (o `web.config` si no hay/está ilegible). Un JSON posterior de otro equipo se ignora. `JsonExclusionRulesRepository` se eliminó.
+- Seguridad operativa: si las reglas no se pueden leer, el despliegue **no arranca** (falla como «Verificación previa», queda en el
+  historial) y la reversión tampoco; antes la excepción saltaba en mitad del despliegue. Guardar una lista sin protección para
+  `web.config` pide confirmación explícita.
+- Pendientes: el patrón se compara solo con nombres de archivo (no hay exclusión de **carpetas**, p. ej. `App_Data`); sin
+  historial de cambios más allá del log; la pantalla no se probó visualmente.
+
+**CI y pruebas de punta a punta (v2.3.0)**
+- `scripts/ci.ps1` (ASCII, PowerShell 5.1): verifica SDK/git/MSBuild Framework/LocalDB (crea `MSSQLLocalDB` si falta la instancia),
+  compila Release, `dotnet test` de toda la solución con `.trx` por proyecto en `artifacts/test-results`, y `-Empaquetar` opcional.
+  Se ejecutó completo en local: 221 tests en ~1 min. `.github/workflows/ci.yml`: compilar y probar en push/PR y, en master/main,
+  publicar el ZIP. **El flujo de GitHub no se ha ejecutado**: este repositorio no tiene remoto. Supone un runner Windows con LocalDB
+  (el script falla con un mensaje claro si no lo hay); si no la trae `windows-latest`, hay que instalarla o usar un runner propio.
+  Si el remoto es Bitbucket, Pipelines no ofrece runners Windows alojados: haría falta un runner Windows propio que ejecute `ci.ps1`.
+- `tests/GocDeployManager.EndToEnd.Tests` (6 escenarios, ~16 s): primer despliegue, segundo con `web.config` protegido y
+  altas/bajas + respaldo + **reversión**, fallo de compilación (destino intacto, sin respaldo), rama inexistente, ambiente
+  ocupado y destino inutilizable. Se omiten (`Assert.Ignore`) si no hay git o el MSBuild de Framework.
+- La primera corrida real encontró un **defecto**: la verificación previa daba por bueno un destino que existía como *archivo*
+  (o con un archivo en un tramo de la ruta) y el fallo aparecía tras clonar y compilar. Corregido en `VerificadorEntorno`.
+- Las pruebas `[Explicit]` «Real» de Infrastructure (rutas de `D:\Desarrollo\...`) siguen fuera de la ejecución normal.
+
+**Varios sistemas: todo o nada (v2.3.0)**
+- `DeploymentOrchestrator` pasó de «por sistema: validar→clonar→compilar→respaldar→copiar» a **tres fases**: (1) preparar todos
+  (validar, clonar, compilar; también se valida aquí la carpeta precompilada); (2) respaldar todos los destinos; (3) copiar.
+  Un fallo en las fases 1-2 no toca ningún ambiente. El número de etapas de progreso no cambia (el indicador de la UI sigue válido),
+  solo su orden: ahora todas las de Validación/Clonado/Compilación van antes que las de Despliegue.
+- Si una copia falla (fase 3) se llama a `RevertirAutomaticamente`: restaura, en orden inverso, cada sistema cuya copia empezó
+  —**incluido el que falló**, que pudo quedar a medias— con `RestauradorDeRespaldos` (extrae a una carpeta temporal y copia con
+  `FileDeployer` respetando exclusiones; sin bloqueo ni historial propios porque el ambiente ya está reservado). El resumen
+  («Se revirtió automáticamente: IDI, SIT», «NO se pudo revertir: …», «Sin contenido previo…») se agrega al error del
+  despliegue, que queda como Fallido en el historial. `Despliegue:RevertirSiFalla=false` lo desactiva.
+- `RespaldoService` (reversión manual) usa ahora el mismo `RestauradorDeRespaldos`.
+- Probado con simulaciones (10 casos) y con herramientas reales (3): copia que falla a mitad del segundo sistema —provocada
+  con una carpeta que ocupa el nombre de un archivo del despliegue—, compilación fallida del segundo y éxito de ambos.
+- **Pendientes y límites**: un sistema sin contenido previo (primer despliegue) no tiene respaldo, así que no se puede
+  revertir y sus archivos nuevos quedan; la reversión automática no cubre procesos externos que reaccionen a los archivos
+  durante la ventana entre copia y reversión (p. ej. el sitio reiniciándose en IIS); no hay reversión si la aplicación se
+  cierra a la fuerza a mitad de la fase 3 (el ambiente se libera por vencimiento del latido y quedan los respaldos para restaurar a mano).

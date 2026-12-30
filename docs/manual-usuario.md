@@ -1,6 +1,6 @@
 # Manual de usuario
 
-GocDeployManager despliega sistemas del GOC desde Bitbucket a un ambiente, en un solo paso, y deja registro de cada
+GocDeployManager despliega sistemas del GOC desde Bitbucket (o desde una carpeta del equipo) a un ambiente, en un solo paso, y deja registro de cada
 despliegue. Reemplaza los `.bat` manuales de compilación y despliegue.
 
 ## 1. Roles
@@ -39,15 +39,20 @@ En la barra superior, el botón de la derecha cambia el [tema](#7-tema-claro-y-o
    | **GOC** | Número de GOC, p. ej. `GOC-12345` | `feature/GOC-12345` |
    | **Rama estándar** | Una rama de la lista configurada (p. ej. `master`, `develop`) | La elegida |
    | **Otra rama** | Nombre libre, p. ej. `feature/mi-rama` | La escrita (se valida con las reglas de nombres de git) |
+   | **Carpeta local** | Una carpeta por sistema | Ninguna: ver [4.1](#41-desplegar-desde-una-carpeta-local) |
 
 2. **Ambiente** — destino del despliegue (Desarrollo, Testing, Producción…).
 3. **Sistemas** — marque los que desea desplegar. *Todos* y *Ninguno* marcan o desmarcan la lista completa.
-4. Presione **Iniciar despliegue**.
+4. Presione **Iniciar despliegue**. Si el ambiente es crítico (por defecto **Producción**), aparece una ventana de
+   confirmación con el origen y las carpetas que se reemplazarán; para continuar hay que **escribir el nombre del
+   ambiente** (no distingue mayúsculas ni tildes). *Cancelar* no hace nada.
 
 Mientras corre:
 
 - La **barra de progreso** avanza por etapas (validación, clonado, compilación y despliegue de cada sistema).
 - Se muestra el **tiempo transcurrido**.
+- Sobre la barra se ve la fase actual con un **destello naranja animado**; al terminar cambia a un ícono verde (éxito)
+  o rojo (error).
 - El panel inferior muestra la **salida en tiempo real**: encabezados de etapa de color, y líneas de git y MSBuild
   (verde = éxito, rojo = error, amarillo = advertencia, gris = detalle técnico).
 - Puede cambiar a otra sección: el despliegue continúa y al volver verá el avance.
@@ -60,8 +65,35 @@ el [Historial](#5-historial).
 - Una vez iniciado, el despliegue **no se puede cancelar**.
 - El destino es un **espejo** del origen: se sobrescriben los archivos y **se borran** los del destino que no estén
   en el origen, salvo los protegidos por las reglas de exclusión (p. ej. `web.config`).
-- Ante el **primer error se detiene todo**; los sistemas ya desplegados antes del fallo no se revierten.
-- Desplegar una rama que no es de GOC (rama estándar u otra rama) **no pide confirmación adicional**.
+- **Todo o nada.** Con varios sistemas, primero se clonan y compilan **todos** y se respalda el destino de **todos**; solo
+  entonces se copia. Si falla la compilación o un respaldo, no se toca ningún ambiente. Si falla una **copia**, los
+  sistemas ya copiados (y el que falló, que pudo quedar a medias) se **devuelven automáticamente a su estado anterior**
+  con sus respaldos; el mensaje final dice qué se revirtió. Si alguna reversión no se puede hacer, indica cuál
+  restaurar a mano desde [Respaldos y reversión](#51-respaldos-y-reversión). Un sistema que no tenía contenido previo
+  (primer despliegue) no tiene respaldo: sus archivos nuevos se quedan en el destino.
+- Desplegar una rama que no es de GOC (rama estándar u otra rama) **no pide confirmación adicional**, salvo en los
+  ambientes críticos (p. ej. Producción), que siempre la piden.
+
+### 4.1 Desplegar desde una carpeta local
+
+Sirve para **probar cambios que todavía no ha subido al repositorio**: compila la carpeta que usted indique y la
+despliega, sin descargar nada de Git y sin pedir credenciales de Bitbucket.
+
+1. En **Tipo** elija **Carpeta local**.
+2. Elija el **ambiente** y marque los **sistemas**.
+3. Para cada sistema marcado, indique con *Examinar...* la **carpeta raíz de su repositorio** (la que contiene las
+   carpetas de los proyectos configurados en los pasos de build). La aplicación la recuerda para la próxima vez.
+4. Presione **Iniciar despliegue**.
+
+Tenga en cuenta:
+
+- Se compila **en esa misma carpeta** (`Clean,Build`), igual que si compilara usted. Se despliega lo que quede en la
+  carpeta precompilada del sistema.
+- Antes de empezar se revisan todas las carpetas; si alguna no existe o no contiene los proyectos, **no se despliega
+  ningún sistema**. SIT y ProPag usan los mismos nombres de proyecto: verifique que cada carpeta sea la correcta.
+- Aplican las mismas reglas de copia: espejo del origen y archivos protegidos.
+- En el historial figura como **Carpeta local**, con las rutas usadas en *Observaciones*. Ese código puede no existir
+  en el repositorio, así que úselo para pruebas.
 
 ## 5. Historial
 
@@ -73,6 +105,27 @@ Lista los despliegues realizados. Filtre por **GOC o rama**, **ambiente**, **sis
 - Seleccione una fila para ver su **detalle** a la derecha: rama, ambiente, sistemas, usuario de la aplicación,
   usuario de Windows y equipo, tiempos, errores completos y observaciones.
 - **Exportar a Excel** o **Exportar a PDF** exporta los resultados que está viendo (con el filtro aplicado).
+
+### 5.1 Respaldos y reversión
+
+Antes de reemplazar los archivos de un sistema, la aplicación guarda **un respaldo de lo que había** en el ambiente
+(un ZIP por sistema). Si el respaldo no se puede crear, **el sistema no se despliega**. En el primer despliegue, cuando
+el destino está vacío, no hay nada que respaldar.
+
+Para volver atrás, pulse **Respaldos y reversión** (abajo en el Historial; si hay un despliegue seleccionado, se filtra
+por su ambiente y sistema):
+
+1. Elija el respaldo. La columna **Estado anterior a** indica el GOC o rama cuyo despliegue lo reemplazó: restaurar ese
+   respaldo deja el sistema como estaba **antes** de ese despliegue.
+2. Pulse **Restaurar este respaldo** y confirme. Antes de restaurar se respalda el estado actual, de modo que la
+   reversión también se puede deshacer.
+3. La reversión queda en el Historial con el GOC `REVERSIÓN` y el respaldo usado.
+
+Notas: los archivos protegidos (`web.config`, ver reglas de exclusión) no se tocan al restaurar. Si un despliegue de
+varios sistemas falló al copiar, la aplicación ya revierte sola lo copiado; use esta pantalla solo si el mensaje indica que
+alguna reversión automática no se pudo hacer. Solo pueden restaurar los
+roles Administrador y Operador. Se conservan los **5 respaldos más recientes** por ambiente y sistema (configurable).
+Los respaldos se guardan en el equipo desde el que se desplegó (`Data\Respaldos`).
 
 Todos los roles pueden consultar el historial.
 
@@ -108,7 +161,20 @@ podrán desplegarlo.
 Lista de **ramas estándar** que aparecen al desplegar con el tipo «Rama estándar». El orden de la lista es el orden en
 que se muestran. Edite el nombre en la tabla, use *Agregar* / *Eliminar* y **Guardar**.
 
-### 6.5 General
+### 6.5 Exclusiones
+
+Archivos que el despliegue **nunca sobrescribe ni borra si ya existen** en el ambiente; el caso típico es `web.config`, que
+tiene la configuración propia de cada ambiente. Si el archivo no existe en el destino, sí se copia.
+
+- Cada fila es un **patrón de nombre de archivo** (sin carpetas), con `*` (cualquier texto) y `?` (un carácter):
+  `web.config`, `*.config`, `appsettings.*.json`. Aplica en cualquier subcarpeta y también al restaurar un respaldo.
+- Use *Agregar* / *Eliminar* y **Guardar** (*Descartar cambios* recarga lo guardado). Rige desde el próximo despliegue.
+- No se aceptan patrones que coincidan con todo (`*`, `*.*`, `?`): el despliegue dejaría de actualizar el ambiente.
+- Si la lista deja de proteger `web.config`, la aplicación pide confirmación: cada despliegue lo sobrescribiría en todos los ambientes.
+- Las reglas son **las mismas para todos los operadores** (se guardan en la base) y cada cambio queda en el log con el usuario.
+  Antes eran un archivo `ExclusionRules.json` por equipo; ese archivo ya no se usa (solo sirvió para sembrar la lista la primera vez).
+
+### 6.6 General
 
 Muestra, solo lectura, las carpetas de trabajo, las rutas de MSBuild y Git y la conexión a la base (con la contraseña
 oculta). Estos valores los configura TI en `appsettings.json` / `appsettings.local.json`; ver la
@@ -127,6 +193,20 @@ indica el modo actual y el cuadro emergente, cuál sigue. La elección se recuer
 *Configuración › Usuarios*.
 
 **La lista «Rama estándar» está vacía.** Un administrador debe cargarlas en *Configuración › Ramas*.
+
+**¿Qué es «Verificación previa» y por qué falló?** Antes de clonar o compilar, la aplicación comprueba que git y MSBuild
+existen, que cada carpeta de destino es accesible y se puede escribir en ella (crea y borra un archivo temporal
+`.goc-prueba-….tmp`) y que hay espacio libre (500 MB por defecto). Todos los problemas se muestran juntos y no se toca
+ningún ambiente. Corrija lo indicado (permisos, conexión con el servidor, espacio, rutas de `appsettings.local.json`) y
+reintente.
+
+**¿Qué significa «El ambiente X está siendo desplegado por …»?** Solo una persona a la vez puede desplegar (o revertir) en
+un ambiente. Espere a que termine e inténtelo de nuevo. Si esa persona cerró la aplicación a la fuerza o apagó el equipo,
+el ambiente se libera solo a los 2 minutos. Esta negativa no queda en el Historial porque no hubo despliegue.
+
+**¿Por qué un despliegue terminó con «superó el tiempo máximo»?** git y MSBuild tienen un límite (10 y 30 minutos por
+defecto, ver *Tiempos* en el manual de instalación). Al agotarse se cancelan, el despliegue falla y queda en el Historial;
+no se toca el ambiente si ocurrió antes de copiar. Revise la red o las credenciales y reintente.
 
 **¿Dónde veo por qué falló un despliegue?** En el panel de salida al terminar y, completo, en el *Historial*
 (detalle › Errores).

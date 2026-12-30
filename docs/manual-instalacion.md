@@ -83,7 +83,14 @@ Claves disponibles (todas opcionales en el archivo local, salvo la conexión):
     "Clonado": ".\\Data\\Clonado",
     "Temporales": ".\\Data\\Temp",
     "Logs": ".\\Data\\Logs",
-    "Configuracion": ".\\Data\\Config"
+    "Configuracion": ".\\Data\\Config",
+    "Respaldos": ".\\Data\\Respaldos"
+  },
+  "AmbientesCriticos": [ "Producción" ],
+  "Despliegue": { "RevertirSiFalla": true },
+  "Validacion": { "EspacioMinimoMB": 500 },
+  "Respaldos": {
+    "Conservar": 5
   }
 }
 ```
@@ -91,12 +98,34 @@ Claves disponibles (todas opcionales en el archivo local, salvo la conexión):
 Las rutas relativas se resuelven desde la carpeta de instalación. Los cambios se aplican al reiniciar la aplicación.
 La pestaña *Configuración › General* muestra los valores efectivos (con la contraseña de la conexión oculta).
 
+`Despliegue:RevertirSiFalla` (`true`) activa la reversión automática cuando una copia falla en un despliegue de uno o
+varios sistemas; con `false` el ambiente queda como esté y el mensaje indica qué respaldos restaurar a mano.
+
+`Validacion:EspacioMinimoMB` (500) es el espacio libre mínimo exigido en cada carpeta de destino y en la de clonado antes
+de desplegar; `0` desactiva la comprobación. Si no se puede determinar el espacio (p. ej. un recurso compartido sin
+permiso de consulta) solo se muestra una advertencia.
+
+`Tiempos:GitMinutos` (10) y `Tiempos:MsBuildMinutos` (30) son el tiempo máximo de cada comando git y de cada paso de
+MSBuild; al superarlo se cancela el proceso (y sus hijos) y el despliegue falla. `0` desactiva el límite.
+
+El bloqueo por ambiente usa la tabla `DespliegueEnCurso` de la base (una fila por ambiente en uso). La aplicación la crea
+sola si el login puede (o la crea el script `sql/schema-sql-server.sql`). Si no existe y no se puede crear, la
+aplicación **avisa en la salida y despliega sin exclusión entre operadores**.
+
+`AmbientesCriticos` es la lista de ambientes que exigen confirmación escrita antes de desplegar (por defecto
+`["Producción"]`; compara por nombre sin distinguir mayúsculas ni tildes). Para cambiarla, en `appsettings.local.json`
+defina la lista **completa** (los arreglos de configuración se combinan por posición: una lista más corta que la
+predeterminada deja las entradas sobrantes).
+
+`Rutas:Respaldos` es dónde se guardan los respaldos previos a cada despliegue (puede apuntar a una carpeta compartida para
+que todo el equipo vea los mismos) y `Respaldos:Conservar` cuántos se guardan por ambiente y sistema (5 por defecto).
+
 La preferencia de tema del usuario se guarda en `%APPDATA%\GocDeployManager\preferencias.json`.
 
 ## Actualizar
 
 Descomprima el ZIP nuevo y ejecute `Instalar.cmd` otra vez. Si la aplicación está abierta, se cierra. Se conservan
-`appsettings.local.json` y la carpeta `Data` (clonados, logs, reglas de exclusión).
+`appsettings.local.json` y la carpeta `Data` (clonados, logs, respaldos).
 
 ## Desinstalar
 

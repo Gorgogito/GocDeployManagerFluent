@@ -30,8 +30,22 @@ dotnet build GocDeployManager.slnx
 dotnet test  GocDeployManager.slnx
 ```
 
-Los tests de `Infrastructure` usan **SQL Server LocalDB** (`(localdb)\MSSQLLocalDB`) y git/MSBuild reales; en un equipo
-sin LocalDB esos tests no pasan. No hay tests de interfaz.
+Los tests de `Infrastructure` y `EndToEnd` usan **SQL Server LocalDB** (`(localdb)\MSSQLLocalDB`), git y el MSBuild de
+.NET Framework reales; en un equipo sin ellos esos tests no pasan. No hay tests de interfaz.
+
+### Integracion continua
+
+`scripts\ci.ps1` hace lo mismo que el servidor de CI: comprueba las herramientas (SDK, git, MSBuild de Framework,
+LocalDB), compila en Release, ejecuta **todas** las pruebas y deja los `.trx` en `artifacts\test-results`. Con
+`-Empaquetar` genera tambien el ZIP.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\ci.ps1
+```
+
+`.github/workflows/ci.yml` lo ejecuta en cada push y pull request (runner de Windows) y, en la rama principal, publica el
+ZIP como artefacto. **`tests/GocDeployManager.EndToEnd.Tests`** despliega de verdad: un repositorio git local hace de
+Bitbucket, MSBuild compila, y el historial, las exclusiones, los respaldos y el bloqueo usan LocalDB.
 
 ## Ejecutar en desarrollo
 
@@ -67,7 +81,8 @@ src/
   GocDeployManager.Infrastructure/  Git, MSBuild, copia de archivos, repositorios SQL Server
   GocDeployManager.Services/        Logging (NLog), contraseñas (PBKDF2), credenciales (DPAPI)
   GocDeployManager.UI/              WPF UI (Fluent): Login, Shell, Despliegue, Historial, Configuración, Tema
-tests/                              Domain.Tests, Application.Tests, Infrastructure.Tests
+tests/                              Domain, Application, Infrastructure y EndToEnd (despliegue real con git/MSBuild/LocalDB)
+scripts/                            ci.ps1 (compilar y probar, igual en local que en el servidor de CI)
 sql/                                Esquema de la base (lo ejecuta un DBA)
 installer/                          Scripts de publicación e instalación
 docs/                               Manuales e historial técnico
