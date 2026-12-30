@@ -32,7 +32,7 @@ namespace GocDeployManager.UI.Tests
         public string DestinoProduccionSit { get; }
         public string RutaRespaldos { get; }
 
-        public EntornoUi()
+        public EntornoUi(IDictionary<string, string> adicional = null)
         {
             var raiz = _temp.Ruta;
             RutaRespaldos = Path.Combine(raiz, "respaldos");
@@ -50,6 +50,7 @@ namespace GocDeployManager.UI.Tests
                 ["RutaMsBuildExe"] = RutaMsBuildExe,
                 ["RutaGitExe"] = "git.exe",
             };
+            if (adicional != null) foreach (var par in adicional) datos[par.Key] = par.Value;
             var config = new ConfigurationBuilder().AddInMemoryCollection(datos).Build();
             Bootstrapper = new Bootstrapper(config, raiz);
 

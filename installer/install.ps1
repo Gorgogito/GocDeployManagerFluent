@@ -13,6 +13,8 @@
     el valor de ejemplo de appsettings.json, que debe editarse).
 .PARAMETER AccesoDirectoEscritorio
     Crea ademas un acceso directo en el escritorio.
+.PARAMETER Reiniciar
+    Al terminar, abre la aplicacion (lo usa la actualizacion automatica).
 .PARAMETER SinAccesos
     No crea accesos directos (util para pruebas o despliegues automatizados).
 #>
@@ -20,7 +22,8 @@ param(
     [string]$Destino = (Join-Path $env:LOCALAPPDATA 'Programs\GocDeployManager'),
     [string]$CadenaConexion,
     [switch]$AccesoDirectoEscritorio,
-    [switch]$SinAccesos
+    [switch]$SinAccesos,
+    [switch]$Reiniciar
 )
 
 $ErrorActionPreference = 'Stop'
@@ -107,3 +110,5 @@ foreach ($nombre in $valores.Keys) {
 
 Write-Host ''
 Write-Host "GocDeployManager $version instalado en $Destino"
+
+if ($Reiniciar) { Start-Process -FilePath $exeDestino -WorkingDirectory $Destino }

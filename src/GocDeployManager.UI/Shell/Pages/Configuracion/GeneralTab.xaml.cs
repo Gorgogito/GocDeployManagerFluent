@@ -26,6 +26,14 @@ namespace GocDeployManager.UI.Shell.Pages.Configuracion
             txtTeams.Text = bootstrapper.EstadoTeams;
             txtPolitica.Text = bootstrapper.EstadoPolitica;
             btnProbarAvisos.IsEnabled = bootstrapper.NotificadorDePrueba.HayCanales;
+            txtVersion.Text = Bootstrapper.VersionActual.ToString();
+            txtOrigenActualizaciones.Text = bootstrapper.Actualizador?.Origen ?? "(no configurado: defina Actualizacion:Origen en appsettings.local.json)";
+            btnBuscarActualizacion.IsEnabled = bootstrapper.Actualizador != null;
+        }
+
+        private async void BuscarActualizacion_Click(object sender, RoutedEventArgs e)
+        {
+            if (Window.GetWindow(this) is ShellWindow shell) await shell.BuscarActualizacionAsync(avisarSiEstaAlDia: true);
         }
 
         private async void ProbarAvisos_Click(object sender, RoutedEventArgs e)

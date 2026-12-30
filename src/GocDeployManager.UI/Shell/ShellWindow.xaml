@@ -10,6 +10,7 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
@@ -23,7 +24,14 @@
             </ui:TitleBar.TrailingContent>
         </ui:TitleBar>
 
-        <ui:NavigationView x:Name="navegacion" Grid.Row="1" IsBackButtonVisible="Collapsed"
+        <ui:InfoBar x:Name="barraActualizacion" Grid.Row="1" Severity="Informational" IsClosable="True" IsOpen="False" Margin="12,0,12,6">
+            <StackPanel Orientation="Horizontal">
+                <ui:Button x:Name="btnActualizar" Content="Actualizar ahora" Appearance="Primary" Click="Actualizar_Click" Margin="0,0,10,0" />
+                <ProgressBar x:Name="progresoActualizacion" Width="160" Height="6" Visibility="Collapsed" VerticalAlignment="Center" />
+            </StackPanel>
+        </ui:InfoBar>
+
+        <ui:NavigationView x:Name="navegacion" Grid.Row="2" IsBackButtonVisible="Collapsed"
                            PaneDisplayMode="Left" OpenPaneLength="220">
             <ui:NavigationView.MenuItems>
                 <ui:NavigationViewItem Content="Despliegue" TargetPageType="{x:Type pages:DespliegueView}">

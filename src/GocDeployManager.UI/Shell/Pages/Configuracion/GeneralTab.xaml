@@ -53,6 +53,17 @@
                     <ui:InfoBar x:Name="barraAvisos" IsClosable="True" Margin="0,12,0,0" />
                 </StackPanel>
             </ui:Card>
+            <ui:Card Padding="20" Margin="0,16,0,0">
+                <StackPanel>
+                    <TextBlock Text="Actualizaciones" FontWeight="SemiBold" Margin="0,0,0,12" />
+                    <TextBlock Text="Versión instalada" Margin="0,0,0,4" />
+                    <ui:TextBox x:Name="txtVersion" IsReadOnly="True" />
+                    <TextBlock Text="Origen de actualizaciones" Margin="0,12,0,4" />
+                    <ui:TextBox x:Name="txtOrigenActualizaciones" IsReadOnly="True" />
+                    <ui:Button x:Name="btnBuscarActualizacion" Content="Buscar actualizaciones" Icon="{ui:SymbolIcon ArrowSync24}"
+                               Click="BuscarActualizacion_Click" Margin="0,16,0,0" HorizontalAlignment="Left" />
+                </StackPanel>
+            </ui:Card>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

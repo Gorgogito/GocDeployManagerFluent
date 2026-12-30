@@ -179,5 +179,12 @@ namespace GocDeployManager.UI.Tests
     {
         [OneTimeSetUp]
         public void Iniciar() => HiloUi.Iniciar();
+
+        [OneTimeTearDown]
+        public void Limpiar()
+        {
+            // Las preferencias de prueba viven en una carpeta temporal propia de esta ejecución.
+            try { if (HiloUi.CarpetaPreferencias != null) Directory.Delete(HiloUi.CarpetaPreferencias, true); } catch { }
+        }
     }
 }

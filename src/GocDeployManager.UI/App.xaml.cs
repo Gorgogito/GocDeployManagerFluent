@@ -43,6 +43,7 @@ namespace GocDeployManager.UI
                 return;
             }
 
+            Actualizacion.InstalacionDeActualizacion.LimpiarRestos();
             TemaManager.Iniciar();
             new LoginWindow(bootstrapper).Show();
         }

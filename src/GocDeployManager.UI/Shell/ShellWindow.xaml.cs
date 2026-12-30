@@ -31,6 +31,7 @@ namespace GocDeployManager.UI.Shell
                 TemaManager.Registrar(this);
                 ActualizarBotonTema();
                 navegacion.Navigate(typeof(DespliegueView));
+                if (_bootstrapper.BuscarActualizacionAlIniciar) _ = BuscarActualizacionAsync();
             };
         }
 
@@ -88,6 +89,86 @@ namespace GocDeployManager.UI.Shell
                        : SymbolRegular.WeatherSunny24,
             };
             btnTema.ToolTip = $"Tema: {actual.Nombre} (clic para elegir otro)";
+        }
+
+        // ── Actualización automática ──
+        private GocDeployManager.Infrastructure.Actualizacion.ManifiestoDeActualizacion _nueva;
+        private bool _actualizando;
+
+        /// <summary>Consulta el origen en segundo plano: un origen caído nunca estorba, solo se anota en el log.</summary>
+        public async System.Threading.Tasks.Task BuscarActualizacionAsync(bool avisarSiEstaAlDia = false)
+        {
+            var actualizador = _bootstrapper.Actualizador;
+            if (actualizador == null) return;
+            try
+            {
+                var m = await actualizador.BuscarAsync();
+                if (m == null) { if (avisarSiEstaAlDia) MostrarAviso("Estás al día", $"Tienes la versión {Bootstrapper.VersionActual}, la más reciente.", InfoBarSeverity.Success, false); return; }
+                _nueva = m;
+                var notas = string.IsNullOrWhiteSpace(m.Notas) ? "" : " " + m.Notas;
+                var instalada = GocDeployManager.UI.Actualizacion.InstalacionDeActualizacion.EsAplicacionInstalada();
+                MostrarAviso($"Hay una versión nueva: {m.Version} (tienes la {Bootstrapper.VersionActual})",
+                    instalada ? notas.Trim() : "Esta copia no está instalada con el instalador, así que no se actualiza sola.", InfoBarSeverity.Informational, instalada);
+            }
+            catch (Exception ex)
+            {
+                _bootstrapper.Logger?.Warn("No se pudo buscar actualizaciones: " + ex.Message);
+                if (avisarSiEstaAlDia) MostrarAviso("No se pudo buscar actualizaciones", ex.Message, InfoBarSeverity.Warning, false);
+            }
+        }
+
+        private void MostrarAviso(string titulo, string mensaje, InfoBarSeverity severidad, bool conBoton)
+        {
+            barraActualizacion.Title = titulo;
+            barraActualizacion.Message = mensaje;
+            barraActualizacion.Severity = severidad;
+            btnActualizar.Visibility = conBoton ? Visibility.Visible : Visibility.Collapsed;
+            barraActualizacion.IsOpen = true;
+        }
+
+        private bool HayDespliegueEnCurso() =>
+            _paginas.TryGetValue(typeof(DespliegueView), out var p) && p is DespliegueView v && v.DataContext is DespliegueViewModel vm && vm.EstaDesplegando;
+
+        private async void Actualizar_Click(object sender, RoutedEventArgs e)
+        {
+            if (_nueva == null || _actualizando) return;
+            if (HayDespliegueEnCurso())
+            {
+                MostrarAviso("Hay un despliegue en curso", "Espera a que termine para actualizar: la aplicación se cierra y se vuelve a abrir.", InfoBarSeverity.Warning, true);
+                return;
+            }
+
+            _actualizando = true;
+            btnActualizar.IsEnabled = false;
+            progresoActualizacion.Visibility = Visibility.Visible;
+            barraActualizacion.Title = $"Descargando la versión {_nueva.Version}...";
+            try
+            {
+                var avance = new Progress<int>(p => progresoActualizacion.Value = p);
+                var paquete = await _bootstrapper.Actualizador.PrepararAsync(_nueva, GocDeployManager.UI.Actualizacion.InstalacionDeActualizacion.CarpetaDeTrabajo, avance);
+
+                // Pudo empezar un despliegue mientras se descargaba.
+                if (HayDespliegueEnCurso())
+                {
+                    MostrarAviso("Hay un despliegue en curso", "La actualización está lista, pero no se instala hasta que termine el despliegue. Vuelve a pulsar «Actualizar ahora».", InfoBarSeverity.Warning, true);
+                    return;
+                }
+
+                _bootstrapper.Logger?.Info($"Actualizando de {Bootstrapper.VersionActual} a {_nueva.Version}.");
+                GocDeployManager.UI.Actualizacion.InstalacionDeActualizacion.Lanzar(paquete);
+                System.Windows.Application.Current.Shutdown();
+            }
+            catch (Exception ex)
+            {
+                _bootstrapper.Logger?.Warn("Falló la actualización: " + ex.Message);
+                MostrarAviso("No se pudo actualizar", ex.Message + " La versión instalada sigue intacta.", InfoBarSeverity.Error, true);
+            }
+            finally
+            {
+                _actualizando = false;
+                btnActualizar.IsEnabled = true;
+                progresoActualizacion.Visibility = Visibility.Collapsed;
+            }
         }
 
         // Las páginas se conservan: un despliegue en curso no debe perderse al navegar.

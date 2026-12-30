@@ -57,6 +57,18 @@ namespace GocDeployManager.UI
         public bool AvisarAlTerminar { get; }
         public bool SonidoAlTerminar { get; }
 
+        // ── Actualización automática (apagada si no hay Actualizacion:Origen) ──
+        /// <summary>null si no se configuró un origen de actualizaciones.</summary>
+        public GocDeployManager.Infrastructure.Actualizacion.ActualizadorDeAplicacion Actualizador { get; }
+        public bool BuscarActualizacionAlIniciar { get; }
+        public static System.Version VersionActual { get; } = LeerVersionActual();
+
+        private static System.Version LeerVersionActual()
+        {
+            var v = typeof(Bootstrapper).Assembly.GetName().Version;
+            return new System.Version(v.Major, v.Minor, Math.Max(v.Build, 0));
+        }
+
         // ── Avisos por correo / Teams (apagados por defecto) ──
         private NotificadorEnSegundoPlano _notificadorEnSegundoPlano;
 
@@ -108,6 +120,10 @@ namespace GocDeployManager.UI
             CopiaDiferencial = !bool.TryParse(config["Despliegue:CopiaDiferencial"], out var diferencial) || diferencial;
             AvisarAlTerminar = !bool.TryParse(config["Notificaciones:AlTerminar"], out var avisar) || avisar;
             SonidoAlTerminar = !bool.TryParse(config["Notificaciones:Sonido"], out var sonido) || sonido;
+            var origenActualizaciones = config["Actualizacion:Origen"];
+            if (!string.IsNullOrWhiteSpace(origenActualizaciones))
+                Actualizador = new GocDeployManager.Infrastructure.Actualizacion.ActualizadorDeAplicacion(origenActualizaciones, VersionActual);
+            BuscarActualizacionAlIniciar = !bool.TryParse(config["Actualizacion:BuscarAlIniciar"], out var buscarAlIniciar) || buscarAlIniciar;
             TiempoMaximoGit = LeerMinutos(config["Tiempos:GitMinutos"], 10);
             TiempoMaximoMsBuild = LeerMinutos(config["Tiempos:MsBuildMinutos"], 30);
             var criticos = config.GetSection("AmbientesCriticos").GetChildren().Select(c => c.Value).Where(v => !string.IsNullOrWhiteSpace(v)).ToList();

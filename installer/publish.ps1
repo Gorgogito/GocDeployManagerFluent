@@ -4,12 +4,19 @@
 .DESCRIPTION
     Publica la aplicacion con el runtime de .NET incluido (los PCs destino no necesitan instalar nada),
     agrega los scripts de instalacion y comprime todo en artifacts\GocDeployManager-<version>.zip.
+.PARAMETER Notas
+    Novedades que veran los usuarios al ofrecerles la actualizacion (se guardan en actualizacion.json).
+.PARAMETER Publicar
+    Carpeta (por ejemplo un recurso compartido de red) donde copiar el ZIP y actualizacion.json para que las aplicaciones
+    instaladas se actualicen solas (Actualizacion:Origen en su configuracion).
 .EXAMPLE
     .\installer\publish.ps1
 #>
 param(
     [string]$Configuracion = 'Release',
-    [string]$Runtime = 'win-x64'
+    [string]$Runtime = 'win-x64',
+    [string]$Notas = '',
+    [string]$Publicar = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -46,3 +53,24 @@ Compress-Archive -Path (Join-Path $salida '*') -DestinationPath $zip -Compressio
 
 $mb = [math]::Round((Get-Item $zip).Length / 1MB, 1)
 Write-Host "Listo: $zip ($mb MB)"
+
+# Manifiesto para la actualizacion automatica: version, archivo y huella SHA-256 del ZIP.
+$huella = (Get-FileHash -Path $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+$manifiesto = [ordered]@{
+    Version   = $version
+    Archivo   = "$nombre.zip"
+    Sha256    = $huella
+    Notas     = $Notas
+    Publicada = (Get-Date).ToString('yyyy-MM-dd')
+}
+$jsonManifiesto = Join-Path $raiz 'artifacts\actualizacion.json'
+$manifiesto | ConvertTo-Json | Set-Content -Path $jsonManifiesto -Encoding utf8
+Write-Host "Manifiesto: $jsonManifiesto (SHA-256 $huella)"
+
+if ($Publicar) {
+    New-Item -ItemType Directory -Force -Path $Publicar | Out-Null
+    # Primero el ZIP y al final el manifiesto: nadie ve una version anunciada cuyo paquete aun no esta.
+    Copy-Item $zip $Publicar -Force
+    Copy-Item $jsonManifiesto $Publicar -Force
+    Write-Host "Publicado en $Publicar"
+}
