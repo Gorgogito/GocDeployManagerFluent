@@ -89,6 +89,23 @@ namespace GocDeployManager.UI.Shell.Pages.Configuracion
             txtNombre.Focus();
         }
 
+        private void ExaminarDestino_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.DataContext is not AmbienteSistemaEditable fila) return;
+
+            var dialogo = new Microsoft.Win32.OpenFolderDialog { Title = $"Carpeta de destino de {fila.Nombre}" };
+            // Una ruta de red (\\servidor\...) que aún no existe o no responde no debe bloquear el diálogo.
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(fila.RutaDestino) && System.IO.Directory.Exists(fila.RutaDestino))
+                    dialogo.InitialDirectory = fila.RutaDestino;
+            }
+            catch (System.Exception) { }
+
+            if (dialogo.ShowDialog(Window.GetWindow(this)) == true)
+                fila.RutaDestino = dialogo.FolderName;
+        }
+
         private void AgregarSistema_Click(object sender, RoutedEventArgs e)
         {
             var nuevo = new AmbienteSistemaEditable();

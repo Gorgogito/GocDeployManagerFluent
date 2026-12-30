@@ -14,6 +14,6 @@ namespace GocDeployManager.Domain.Abstractions
         /// Invocado por cada archivo procesado (nombre, si se omitió por
         /// exclusión) — panel de salida en tiempo real. Opcional.
         /// </param>
-        Result Copiar(string rutaOrigen, string rutaDestino, IReadOnlyList<string> patronesExclusion, Action<string, bool> onArchivo = null);
+        Result Copiar(string rutaOrigen, string rutaDestino, IReadOnlyList<string> patronesExclusion, Action<string, ResultadoArchivo> onArchivo = null);
     }
 }

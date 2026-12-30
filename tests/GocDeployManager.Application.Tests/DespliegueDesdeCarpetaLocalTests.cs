@@ -61,7 +61,7 @@ namespace GocDeployManager.Application.Tests
 
             _msbuild.Setup(m => m.EjecutarPaso(It.IsAny<PasoDeBuild>(), It.IsAny<string>(), It.IsAny<Action<string>>()))
                 .Returns(Result.Ok("ok"));
-            _deployer.Setup(d => d.Copiar(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<Action<string, bool>>()))
+            _deployer.Setup(d => d.Copiar(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<Action<string, ResultadoArchivo>>()))
                 .Returns(Result.Ok());
 
             _raiz = Path.Combine(Path.GetTempPath(), "goc-local-" + Guid.NewGuid().ToString("N"));
@@ -95,7 +95,7 @@ namespace GocDeployManager.Application.Tests
             Assert.That(resultado.IsSuccess, Is.True, resultado.Error);
             _msbuild.Verify(m => m.EjecutarPaso(It.IsAny<PasoDeBuild>(), carpeta, It.IsAny<Action<string>>()), Times.Once);
             _deployer.Verify(d => d.Copiar(Path.Combine(carpeta, "Salida"), @"\\servidor\SIT",
-                It.IsAny<IReadOnlyList<string>>(), It.IsAny<Action<string, bool>>()), Times.Once);
+                It.IsAny<IReadOnlyList<string>>(), It.IsAny<Action<string, ResultadoArchivo>>()), Times.Once);
             Assert.That(_registrado.Goc, Is.EqualTo("Carpeta local"));
             Assert.That(_registrado.Observaciones, Does.Contain(carpeta));
         }

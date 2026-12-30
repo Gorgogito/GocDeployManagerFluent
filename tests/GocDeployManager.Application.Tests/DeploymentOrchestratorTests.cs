@@ -73,7 +73,7 @@ namespace GocDeployManager.Application.Tests
                 .Returns(Result.Ok());
             _msbuild.Setup(m => m.EjecutarPaso(It.IsAny<PasoDeBuild>(), It.IsAny<string>(), It.IsAny<Action<string>>()))
                 .Returns(Result.Ok("compilación correcta"));
-            _deployer.Setup(d => d.Copiar(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<Action<string, bool>>()))
+            _deployer.Setup(d => d.Copiar(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<Action<string, ResultadoArchivo>>()))
                 .Returns(Result.Ok());
 
             var resultado = _orquestador.EjecutarDespliegue(CrearSolicitud());
@@ -97,7 +97,7 @@ namespace GocDeployManager.Application.Tests
                 .Returns(Result.Ok());
             _msbuild.Setup(m => m.EjecutarPaso(It.IsAny<PasoDeBuild>(), It.IsAny<string>(), It.IsAny<Action<string>>()))
                 .Returns(Result.Ok("compilación correcta"));
-            _deployer.Setup(d => d.Copiar(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<Action<string, bool>>()))
+            _deployer.Setup(d => d.Copiar(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<Action<string, ResultadoArchivo>>()))
                 .Returns(Result.Ok());
 
             var mensajes = new List<MensajeSalidaDespliegue>();
@@ -140,7 +140,7 @@ namespace GocDeployManager.Application.Tests
             _msbuild.Setup(m => m.EjecutarPaso(It.IsAny<PasoDeBuild>(), It.IsAny<string>(), It.IsAny<Action<string>>()))
                 .Callback<PasoDeBuild, string, Action<string>>((paso, ruta, onLinea) => onLinea?.Invoke(string.Empty))
                 .Returns(Result.Ok("compilación correcta"));
-            _deployer.Setup(d => d.Copiar(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<Action<string, bool>>()))
+            _deployer.Setup(d => d.Copiar(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<Action<string, ResultadoArchivo>>()))
                 .Returns(Result.Ok());
 
             var mensajes = new List<MensajeSalidaDespliegue>();

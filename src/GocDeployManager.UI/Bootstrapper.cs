@@ -47,6 +47,9 @@ namespace GocDeployManager.UI
         /// <summary>Si una copia falla, devolver automáticamente los sistemas ya copiados a su estado anterior.</summary>
         public bool RevertirSiFalla { get; }
 
+        /// <summary>No reescribir en el destino los archivos que ya están idénticos (Despliegue:CopiaDiferencial).</summary>
+        public bool CopiaDiferencial { get; }
+
         /// <summary>Avisar (barra de tareas y sonido) cuando el despliegue termina y la ventana no está al frente.</summary>
         public bool AvisarAlTerminar { get; }
         public bool SonidoAlTerminar { get; }
@@ -78,6 +81,7 @@ namespace GocDeployManager.UI
             RespaldosAConservar = int.TryParse(config["Respaldos:Conservar"], out var conservar) && conservar >= 1 ? conservar : 5;
             EspacioMinimoBytes = (int.TryParse(config["Validacion:EspacioMinimoMB"], out var minimoMb) && minimoMb >= 0 ? minimoMb : 500) * 1024L * 1024L;
             RevertirSiFalla = !bool.TryParse(config["Despliegue:RevertirSiFalla"], out var revertir) || revertir;
+            CopiaDiferencial = !bool.TryParse(config["Despliegue:CopiaDiferencial"], out var diferencial) || diferencial;
             AvisarAlTerminar = !bool.TryParse(config["Notificaciones:AlTerminar"], out var avisar) || avisar;
             SonidoAlTerminar = !bool.TryParse(config["Notificaciones:Sonido"], out var sonido) || sonido;
             TiempoMaximoGit = LeerMinutos(config["Tiempos:GitMinutos"], 10);
@@ -114,7 +118,7 @@ namespace GocDeployManager.UI
             var protector = new DpapiCredentialProtector();
             var git = new GitClient(rutaGitExe, RutaTemporales, TiempoMaximoGit);
             var msbuild = new MsBuildRunner(rutaMsBuildExe, TiempoMaximoMsBuild);
-            var deployer = new FileDeployer();
+            var deployer = new FileDeployer(CopiaDiferencial);
             var respaldoStore = new ZipRespaldoStore(RutaRespaldos);
             var bloqueo = new SqlServerBloqueoDespliegue(cadena);
             var verificador = new VerificadorEntorno(rutaGitExe, rutaMsBuildExe);

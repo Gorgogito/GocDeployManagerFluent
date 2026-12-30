@@ -45,7 +45,7 @@ namespace GocDeployManager.Application.Tests
             _git.Setup(g => g.ClonarORama(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Action<string>>()))
                 .Returns(Result.Ok());
             _msbuild.Setup(m => m.EjecutarPaso(It.IsAny<PasoDeBuild>(), It.IsAny<string>(), It.IsAny<Action<string>>())).Returns(Result.Ok("ok"));
-            _deployer.Setup(d => d.Copiar(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<Action<string, bool>>()))
+            _deployer.Setup(d => d.Copiar(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<Action<string, ResultadoArchivo>>()))
                 .Returns(Result.Ok());
 
             _orquestador = new DeploymentOrchestrator(_git.Object, _msbuild.Object, _deployer.Object, sistemas.Object,
@@ -67,7 +67,7 @@ namespace GocDeployManager.Application.Tests
             var orden = new List<string>();
             _respaldos.Setup(r => r.Crear("Produccion", "SIT", @"\\srv\SIT", "GOC-00001", "jtorres"))
                 .Callback(() => orden.Add("respaldo")).Returns(Result.Ok(UnRespaldo()));
-            _deployer.Setup(d => d.Copiar(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<Action<string, bool>>()))
+            _deployer.Setup(d => d.Copiar(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<Action<string, ResultadoArchivo>>()))
                 .Callback(() => orden.Add("copia")).Returns(Result.Ok());
 
             var resultado = _orquestador.EjecutarDespliegue(Solicitud());
@@ -87,7 +87,7 @@ namespace GocDeployManager.Application.Tests
             var resultado = _orquestador.EjecutarDespliegue(Solicitud());
 
             Assert.That(resultado.IsFailure, Is.True);
-            _deployer.Verify(d => d.Copiar(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<Action<string, bool>>()), Times.Never);
+            _deployer.Verify(d => d.Copiar(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<Action<string, ResultadoArchivo>>()), Times.Never);
             Assert.That(_registrado.Resultado, Is.EqualTo(ResultadoDespliegue.Fallido));
             Assert.That(_registrado.Errores, Does.Contain("Respaldo").And.Contain("archivo bloqueado"));
         }
@@ -110,7 +110,7 @@ namespace GocDeployManager.Application.Tests
         {
             _respaldos.Setup(r => r.Crear(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
                 .Returns(Result.Ok(UnRespaldo()));
-            _deployer.Setup(d => d.Copiar(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<Action<string, bool>>()))
+            _deployer.Setup(d => d.Copiar(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<Action<string, ResultadoArchivo>>()))
                 .Returns(Result.Fail("sin acceso"));
 
             _orquestador.EjecutarDespliegue(Solicitud());
@@ -133,7 +133,7 @@ namespace GocDeployManager.Application.Tests
             _respaldos.Setup(r => r.ExtraerA(respaldo, It.IsAny<string>())).Callback(() => orden.Add("extraer")).Returns(Result.Ok());
             _respaldos.Setup(r => r.Crear("Produccion", "SIT", @"\\srv\SIT", RespaldoService.EtiquetaReversion, "jtorres"))
                 .Callback(() => orden.Add("respaldo-actual")).Returns(Result.Ok(UnRespaldo()));
-            _deployer.Setup(d => d.Copiar(It.IsAny<string>(), @"\\srv\SIT", It.Is<IReadOnlyList<string>>(p => p.Contains("web.config")), It.IsAny<Action<string, bool>>()))
+            _deployer.Setup(d => d.Copiar(It.IsAny<string>(), @"\\srv\SIT", It.Is<IReadOnlyList<string>>(p => p.Contains("web.config")), It.IsAny<Action<string, ResultadoArchivo>>()))
                 .Callback(() => orden.Add("copia")).Returns(Result.Ok());
 
             var resultado = Servicio().Restaurar(respaldo, "jtorres", "jtorres.win", "PC-01");
@@ -155,7 +155,7 @@ namespace GocDeployManager.Application.Tests
 
             Assert.That(resultado.IsFailure, Is.True);
             _respaldos.Verify(r => r.Crear(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
-            _deployer.Verify(d => d.Copiar(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<Action<string, bool>>()), Times.Never);
+            _deployer.Verify(d => d.Copiar(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<Action<string, ResultadoArchivo>>()), Times.Never);
             Assert.That(_registrado.Resultado, Is.EqualTo(ResultadoDespliegue.Fallido));
         }
 
@@ -170,7 +170,7 @@ namespace GocDeployManager.Application.Tests
             var resultado = Servicio().Restaurar(respaldo, "jtorres", "jtorres.win", "PC-01");
 
             Assert.That(resultado.IsFailure, Is.True);
-            _deployer.Verify(d => d.Copiar(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<Action<string, bool>>()), Times.Never);
+            _deployer.Verify(d => d.Copiar(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<Action<string, ResultadoArchivo>>()), Times.Never);
         }
     }
 }

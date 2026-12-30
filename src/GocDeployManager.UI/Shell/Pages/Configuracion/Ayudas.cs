@@ -46,11 +46,25 @@ namespace GocDeployManager.UI.Shell.Pages.Configuracion
         public string Nombre { get; set; } = string.Empty;
     }
 
-    public sealed class AmbienteSistemaEditable
+    public sealed class AmbienteSistemaEditable : System.ComponentModel.INotifyPropertyChanged
     {
+        private string _rutaDestino = string.Empty;
+
         public string Codigo { get; set; } = string.Empty;
         public string Nombre { get; set; } = string.Empty;
-        public string RutaDestino { get; set; } = string.Empty;
+
+        public string RutaDestino
+        {
+            get => _rutaDestino;
+            set
+            {
+                if (_rutaDestino == value) return;
+                _rutaDestino = value;
+                PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(RutaDestino)));
+            }
+        }
+
+        public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
     }
 
     public sealed class PasoDeBuildEditable

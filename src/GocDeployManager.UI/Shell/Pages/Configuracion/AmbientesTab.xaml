@@ -68,7 +68,22 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Código" Binding="{Binding Codigo, UpdateSourceTrigger=PropertyChanged}" Width="110" />
                             <DataGridTextColumn Header="Nombre" Binding="{Binding Nombre, UpdateSourceTrigger=PropertyChanged}" Width="160" />
-                            <DataGridTextColumn Header="Ruta de destino" Binding="{Binding RutaDestino, UpdateSourceTrigger=PropertyChanged}" Width="*" />
+                            <DataGridTemplateColumn Header="Ruta de destino" Width="*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBox Text="{Binding RutaDestino, UpdateSourceTrigger=PropertyChanged}" BorderThickness="0"
+                                                     Background="Transparent" VerticalContentAlignment="Center" />
+                                            <Button Grid.Column="1" Content="Examinar..." Padding="10,2" Margin="4,0,0,0"
+                                                    ToolTip="Elegir la carpeta de destino" Click="ExaminarDestino_Click" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
                 </Border>

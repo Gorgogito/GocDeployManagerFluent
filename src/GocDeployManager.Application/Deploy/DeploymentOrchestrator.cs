@@ -300,16 +300,24 @@ namespace GocDeployManager.Application.Deploy
             {
                 var sistema = preparado.Sistema;
                 var archivosCopiados = 0;
-                var archivosOmitidos = 0;
-                Action<string, bool> onArchivo = (nombre, omitido) =>
+                var archivosProtegidos = 0;
+                var archivosSinCambios = 0;
+                Action<string, ResultadoArchivo> onArchivo = (nombre, resultado) =>
                 {
-                    if (omitido)
-                        archivosOmitidos++;
-                    else
-                        archivosCopiados++;
-
-                    Reportar(progreso, Entidades.NivelMensajeSalida.Debug,
-                        omitido ? $"[{sistema.Nombre}] Omitiendo {nombre} (archivo protegido)." : $"[{sistema.Nombre}] Copiando {nombre}");
+                    switch (resultado)
+                    {
+                        case ResultadoArchivo.Protegido:
+                            archivosProtegidos++;
+                            Reportar(progreso, Entidades.NivelMensajeSalida.Debug, $"[{sistema.Nombre}] Omitiendo {nombre} (archivo protegido).");
+                            break;
+                        case ResultadoArchivo.SinCambios:
+                            archivosSinCambios++; // no se anota por archivo: en un redespliegue serían cientos de líneas
+                            break;
+                        default:
+                            archivosCopiados++;
+                            Reportar(progreso, Entidades.NivelMensajeSalida.Debug, $"[{sistema.Nombre}] Copiando {nombre}");
+                            break;
+                    }
                 };
 
                 // Se anota antes de copiar: si la copia queda a medias, este sistema también debe revertirse.
@@ -333,7 +341,7 @@ namespace GocDeployManager.Application.Deploy
                 }
 
                 Reportar(progreso, Entidades.NivelMensajeSalida.Success,
-                    $"[{sistema.Nombre}] Copia finalizada correctamente. {archivosCopiados} archivo(s) copiado(s), {archivosOmitidos} omitido(s).");
+                    $"[{sistema.Nombre}] Copia finalizada correctamente. {archivosCopiados} archivo(s) copiado(s), {archivosSinCambios} sin cambios, {archivosProtegidos} protegido(s).");
                 ReportarEstado(progreso, sistema, Entidades.EstadoSistemaDespliegue.Desplegado);
             }
 

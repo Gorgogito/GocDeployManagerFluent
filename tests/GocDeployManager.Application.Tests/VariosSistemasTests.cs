@@ -42,8 +42,8 @@ namespace GocDeployManager.Application.Tests
             _git.Setup(g => g.ClonarORama(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Action<string>>()))
                 .Returns(Result.Ok());
             _msbuild.Setup(m => m.EjecutarPaso(It.IsAny<PasoDeBuild>(), It.IsAny<string>(), It.IsAny<Action<string>>())).Returns(Result.Ok("ok"));
-            _deployer.Setup(d => d.Copiar(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<Action<string, bool>>()))
-                .Callback<string, string, IReadOnlyList<string>, Action<string, bool>>((o, d, p, a) => _orden.Add((EsDespliegue(o) ? "copia " : "restaura ") + Codigo(d)))
+            _deployer.Setup(d => d.Copiar(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<Action<string, ResultadoArchivo>>()))
+                .Callback<string, string, IReadOnlyList<string>, Action<string, ResultadoArchivo>>((o, d, p, a) => _orden.Add((EsDespliegue(o) ? "copia " : "restaura ") + Codigo(d)))
                 .Returns(Result.Ok());
             _respaldos.Setup(r => r.Crear(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
                 .Returns<string, string, string, string, string>((amb, sis, ruta, refe, usu) =>
@@ -81,7 +81,7 @@ namespace GocDeployManager.Application.Tests
             "ana", "ana.win", "PC-01", "bb", "clave", @"C:\Clonado");
 
         private void FallaLaCopiaDe(string codigo) =>
-            _deployer.Setup(d => d.Copiar(It.Is<string>(o => EsDespliegue(o)), It.Is<string>(d2 => Codigo(d2) == codigo), It.IsAny<IReadOnlyList<string>>(), It.IsAny<Action<string, bool>>()))
+            _deployer.Setup(d => d.Copiar(It.Is<string>(o => EsDespliegue(o)), It.Is<string>(d2 => Codigo(d2) == codigo), It.IsAny<IReadOnlyList<string>>(), It.IsAny<Action<string, ResultadoArchivo>>()))
                 .Callback(() => _orden.Add("copia " + codigo))
                 .Returns(Result.Fail("disco lleno"));
 
@@ -150,7 +150,7 @@ namespace GocDeployManager.Application.Tests
             Orquestador().EjecutarDespliegue(Solicitud());
 
             _deployer.Verify(d => d.Copiar(It.Is<string>(o => !EsDespliegue(o)), It.IsAny<string>(),
-                It.Is<IReadOnlyList<string>>(p => p.Contains("web.config")), It.IsAny<Action<string, bool>>()), Times.Exactly(2));
+                It.Is<IReadOnlyList<string>>(p => p.Contains("web.config")), It.IsAny<Action<string, ResultadoArchivo>>()), Times.Exactly(2));
         }
 
         [Test]
