@@ -39,6 +39,7 @@ namespace GocDeployManager.UI.Shell.Pages
             _bootstrapper = bootstrapper;
             _sesion = sesion;
             InitializeComponent();
+            Loaded += (s, e) => GocDeployManager.UI.Tema.TemaManager.Registrar(this);
 
             _cargando = true;
             try

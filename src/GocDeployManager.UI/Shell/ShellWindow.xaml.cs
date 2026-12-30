@@ -36,21 +36,58 @@ namespace GocDeployManager.UI.Shell
 
         private void Tema_Click(object sender, RoutedEventArgs e)
         {
-            TemaManager.Establecer(TemaManager.Siguiente(TemaManager.Modo));
-            ActualizarBotonTema();
+            var menu = new System.Windows.Controls.ContextMenu { PlacementTarget = btnTema, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+            void Grupo(string titulo, System.Collections.Generic.IEnumerable<DefinicionTema> temas)
+            {
+                if (menu.Items.Count > 0) menu.Items.Add(new System.Windows.Controls.Separator());
+                if (titulo != null)
+                    menu.Items.Add(new System.Windows.Controls.MenuItem { Header = titulo, IsEnabled = false, FontWeight = FontWeights.SemiBold });
+                foreach (var tema in temas)
+                {
+                    var elegido = tema;
+                    var item = new System.Windows.Controls.MenuItem
+                    {
+                        Header = tema.Nombre,
+                        IsCheckable = true,
+                        IsChecked = TemaManager.Actual.Id == tema.Id,
+                        Icon = Muestra(tema),
+                    };
+                    item.Click += (s, a) => { TemaManager.Establecer(elegido.Id); ActualizarBotonTema(); };
+                    menu.Items.Add(item);
+                }
+            }
+            Grupo(null, CatalogoDeTemas.Predeterminados);
+            Grupo("Oscuros", CatalogoDeTemas.Oscuros);
+            Grupo("Claros", CatalogoDeTemas.Claros);
+            menu.IsOpen = true;
+        }
+
+        /// <summary>Circulito con el fondo y el acento del tema, para reconocerlo en el menú.</summary>
+        private static FrameworkElement Muestra(DefinicionTema tema)
+        {
+            var fondo = tema.Fondo ?? (tema.Base == Wpf.Ui.Appearance.ApplicationTheme.Light ? System.Windows.Media.Color.FromRgb(0xFA, 0xFA, 0xFA)
+                                    : tema.Base == Wpf.Ui.Appearance.ApplicationTheme.Dark ? System.Windows.Media.Color.FromRgb(0x20, 0x20, 0x20)
+                                    : System.Windows.Media.Color.FromRgb(0x80, 0x80, 0x80));
+            var acento = tema.Acento ?? System.Windows.Media.Color.FromRgb(0x00, 0x78, 0xD4);
+            return new System.Windows.Shapes.Ellipse
+            {
+                Width = 16, Height = 16,
+                Fill = new System.Windows.Media.SolidColorBrush(fondo),
+                Stroke = new System.Windows.Media.SolidColorBrush(acento),
+                StrokeThickness = 3,
+            };
         }
 
         private void ActualizarBotonTema()
         {
-            var modo = TemaManager.Modo;
-            var siguiente = TemaManager.Siguiente(modo);
+            var actual = TemaManager.Actual;
             btnTema.Icon = new SymbolIcon
             {
-                Symbol = modo == ModoTema.Claro ? SymbolRegular.WeatherSunny24
-                       : modo == ModoTema.Oscuro ? SymbolRegular.WeatherMoon24
-                       : SymbolRegular.Desktop24,
+                Symbol = actual.SigueAlSistema ? SymbolRegular.Desktop24
+                       : actual.EsOscuro ? SymbolRegular.WeatherMoon24
+                       : SymbolRegular.WeatherSunny24,
             };
-            btnTema.ToolTip = $"Tema: {TemaManager.Describir(modo)} (clic para cambiar a {TemaManager.Describir(siguiente)})";
+            btnTema.ToolTip = $"Tema: {actual.Nombre} (clic para elegir otro)";
         }
 
         // Las páginas se conservan: un despliegue en curso no debe perderse al navegar.

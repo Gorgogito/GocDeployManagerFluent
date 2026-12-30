@@ -9,7 +9,7 @@
     <RootNamespace>GocDeployManager.UI</RootNamespace>
     <AssemblyName>GocDeployManager</AssemblyName>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Version>2.3.6</Version>
+    <Version>2.3.7</Version>
     <Product>GocDeployManager</Product>
     <Company>GocDeployManager</Company>
     <NoWarn>$(NoWarn);NU1701</NoWarn>

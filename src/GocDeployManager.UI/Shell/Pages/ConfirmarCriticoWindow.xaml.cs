@@ -29,6 +29,7 @@ namespace GocDeployManager.UI.Shell.Pages
         {
             _ambiente = resumen.Ambiente;
             InitializeComponent();
+            Loaded += (s, e) => GocDeployManager.UI.Tema.TemaManager.Registrar(this);
 
             lblTitulo.Text = $"{resumen.Verbo} en {resumen.Ambiente}";
             btnConfirmar.Content = resumen.Verbo;
