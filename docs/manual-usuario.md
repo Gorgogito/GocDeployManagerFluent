@@ -60,6 +60,17 @@ Mientras corre:
 Al terminar aparece un aviso de **éxito** o de **error** (con la primera línea del error). El detalle completo queda en
 el [Historial](#5-historial).
 
+**Seguir el despliegue**
+
+- Bajo la barra de progreso hay un indicador por sistema: *Pendiente → Validando → Clonando → Compilando → Listo para
+  copiar → Copiando → Desplegado*. Si algo falla, el sistema que falló se marca *Falló*, los ya copiados que se
+  devolvieron *Revertido*, y los que no se tocaron *Sin cambios*. **Sin revertir: revisar** significa que el sistema quedó
+  modificado y hay que restaurarlo a mano (ver Respaldos y reversión).
+- Haga clic en un sistema para ver solo las líneas del registro que le corresponden; otro clic quita el filtro.
+- Sobre el registro hay un cuadro de **búsqueda** (no distingue mayúsculas), las casillas *Solo errores y advertencias* y
+  *Ocultar detalle* (la salida de git/MSBuild), el contador de líneas visibles, *Quitar filtros* y *Copiar* (copia al
+  portapapeles lo que se ve). El filtro no borra nada: al quitarlo vuelve todo el registro.
+
 **Importante**
 
 - Una vez iniciado, el despliegue **no se puede cancelar**.

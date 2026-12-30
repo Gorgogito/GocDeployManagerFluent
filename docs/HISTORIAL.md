@@ -144,6 +144,7 @@ problema que motivó la decisión de plataforma). Ver [manual-instalacion.md](ma
 | 2026-12-30 | v2.3.0: reglas de exclusión editables y compartidas (tabla `ReglaExclusion`, pestaña Exclusiones); 214 tests |
 | 2026-12-30 | v2.3.0: CI (`scripts/ci.ps1`, GitHub Actions) y pruebas de despliegue de punta a punta con herramientas reales; 221 tests |
 | 2026-12-30 | v2.3.0: despliegue de varios sistemas en tres fases y reversión automática si falla una copia (`RestauradorDeRespaldos`); 234 tests |
+| 2026-12-30 | v2.3.1: estado por sistema en la pantalla de despliegue y búsqueda/filtros del registro; 238 tests |
 
 ## 8. Pendientes y deuda conocida
 
@@ -259,3 +260,11 @@ problema que motivó la decisión de plataforma). Ver [manual-instalacion.md](ma
   revertir y sus archivos nuevos quedan; la reversión automática no cubre procesos externos que reaccionen a los archivos
   durante la ventana entre copia y reversión (p. ej. el sitio reiniciándose en IIS); no hay reversión si la aplicación se
   cierra a la fuerza a mitad de la fase 3 (el ambiente se libera por vencimiento del latido y quedan los respaldos para restaurar a mano).
+
+**Estado por sistema y búsqueda en el registro (v2.3.1)**
+- `MensajeSalidaDespliegue` admite un cambio de estado (`EstadoSistema` + `SistemaCodigo`, enum `EstadoSistemaDespliegue`) además
+  de las líneas de salida; el orquestador lo emite en cada transición (`ReportarEstado`) y la pantalla lo traduce a un indicador
+  por sistema sin escribirlo en el registro. Los mensajes de estado no son resumen, así que el progreso global no cambia.
+- El registro se muestra con `ICollectionView` y filtro (texto, solo errores/advertencias, ocultar detalle); filtrar por sistema usa
+  el prefijo `[Nombre]` que llevan sus líneas.
+- **Pendiente / no verificado**: la pantalla se compiló pero no se abrió con un despliegue real; no hay tests de interfaz.
