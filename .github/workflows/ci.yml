@@ -1,0 +1,52 @@
+# Integracion continua: compila y ejecuta todas las pruebas (incluida la corrida real de punta a punta).
+# Necesita un runner de Windows con git, MSBuild de .NET Framework y SQL Server LocalDB (ver scripts/ci.ps1,
+# que comprueba cada requisito y dice cual falta). Para correr lo mismo en una PC: scripts\ci.ps1
+name: CI
+
+on:
+  push:
+    branches: [ master, main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  compilar-y-probar:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Compilar y probar
+        shell: pwsh
+        run: ./scripts/ci.ps1
+
+      - name: Guardar resultados de las pruebas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-de-pruebas
+          path: artifacts/test-results/*.trx
+          if-no-files-found: ignore
+
+  paquete:
+    # Solo en la rama principal y si las pruebas pasaron: deja el ZIP instalable como artefacto del flujo.
+    needs: compilar-y-probar
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main')
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Generar paquete
+        shell: pwsh
+        run: ./installer/publish.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GocDeployManager-paquete
+          path: artifacts/GocDeployManager-*.zip
