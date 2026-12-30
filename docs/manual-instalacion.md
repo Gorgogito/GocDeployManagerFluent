@@ -123,6 +123,40 @@ predeterminada deja las entradas sobrantes).
 `Rutas:Respaldos` es dónde se guardan los respaldos previos a cada despliegue (puede apuntar a una carpeta compartida para
 que todo el equipo vea los mismos) y `Respaldos:Conservar` cuántos se guardan por ambiente y sistema (5 por defecto).
 
+### Avisos por correo o Teams (opcional)
+
+Al terminar un despliegue (o una reversión) la aplicación puede avisar por correo, por un canal de Teams o por ambos.
+Están **apagados por defecto**. Se configuran en `appsettings.local.json` de cada equipo (no en `appsettings.json`, porque
+llevan secretos):
+
+```json
+"Notificaciones": {
+  "Cuando": "SoloFallos",
+  "Ambientes": [ "Producción" ],
+  "Correo": {
+    "Habilitado": true,
+    "Servidor": "smtp.empresa.com", "Puerto": 25, "UsarSsl": false,
+    "Usuario": "", "Contrasena": "",
+    "De": "goc-deploy@empresa.com",
+    "Para": [ "equipo-ti@empresa.com" ]
+  },
+  "Teams": { "Habilitado": true, "WebhookUrl": "https://....logic.azure.com/workflows/..." }
+}
+```
+
+- `Cuando`: `Siempre` (por defecto) o `SoloFallos`. `Ambientes`: lista de ambientes que avisan (vacía = todos).
+- **Correo**: si `Usuario` está vacío se usan las credenciales de Windows de quien ejecuta la aplicación (típico de un relay
+  interno o Exchange integrado). Con usuario, la `Contrasena` queda **en texto plano** en ese archivo: prefiera un relay sin
+  contraseña o una cuenta de servicio de solo envío, y no versione el archivo.
+- **Teams**: cree en el canal un flujo de Power Automate «Cuando se recibe una solicitud de webhook de Teams» (o un conector
+  entrante) y pegue su URL (`https`). Esa URL es un secreto: quien la tenga puede escribir en el canal.
+- El mensaje lleva resultado, GOC/rama, ambiente, sistemas, usuario, equipo, duración, observaciones (respaldos) y, si
+  falló, **solo la primera línea del error** sin contraseñas. El detalle completo queda en el Historial.
+- El envío es en segundo plano y **nunca afecta al despliegue**: si el servidor de correo no responde, el despliegue termina
+  igual y el motivo queda en el log (`Data\Logs`). Al cerrar la aplicación espera hasta 10 s a los avisos pendientes.
+- Verifique la configuración en **Configuración › General › Avisos** con *Enviar mensaje de prueba*.
+- Los cambios se aplican al reiniciar la aplicación.
+
 La preferencia de tema del usuario se guarda en `%APPDATA%\GocDeployManager\preferencias.json`.
 
 ## Actualizar

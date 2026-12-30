@@ -147,6 +147,7 @@ problema que motivó la decisión de plataforma). Ver [manual-instalacion.md](ma
 | 2026-12-30 | v2.3.1: estado por sistema en la pantalla de despliegue y búsqueda/filtros del registro; 238 tests |
 | 2026-12-30 | v2.3.2: aviso al terminar el despliegue (barra de tareas y sonido, `AvisoDeFin`) |
 | 2026-12-30 | v2.3.3: copia diferencial (`FileDeployer`, `ResultadoArchivo`) y selector de carpeta en Ambientes; 248 tests |
+| 2026-12-30 | v2.3.4: avisos por correo (SMTP) y Teams (webhook) al terminar despliegues y reversiones; `INotificadorDespliegue`; 284 tests |
 
 ## 8. Pendientes y deuda conocida
 
@@ -289,3 +290,18 @@ problema que motivó la decisión de plataforma). Ver [manual-instalacion.md](ma
   por IIS que no cambiaron; no medido en un ambiente real.
 - Pestaña Configuración › Ambientes: botón **Examinar...** por fila para elegir la carpeta de destino (`OpenFolderDialog`).
   El selector de carpeta del despliegue desde carpeta local ya existía desde v2.2.0. Sin verificar visualmente.
+
+**Avisos por correo y Teams (v2.3.4)**
+- `INotificadorDespliegue` (Domain). Canales: `NotificadorCorreo` (`System.Net.Mail.SmtpClient`, UTF-8, sin dependencias nuevas) y
+  `NotificadorTeams` (POST de una tarjeta adaptable al webhook). `NotificadorCompuesto` aplica la `PoliticaDeNotificacion`
+  (`Notificaciones:Cuando`/`Ambientes`) y aísla cada canal; `NotificadorEnSegundoPlano` entrega sin hacer esperar al despliegue
+  (ni retener el bloqueo del ambiente) y `Bootstrapper.EsperarAvisos` da 10 s al cerrar.
+- El orquestador y `RespaldoService` avisan justo tras registrar el historial; un fallo del aviso solo se registra, nunca
+  cambia el resultado. Un ambiente ocupado (rechazo sin historial) no avisa.
+- `FormatoDeNotificacion` (Domain) arma el texto; solo la primera línea del error, acotada a 600 caracteres y con contraseñas
+  enmascaradas (`://u:clave@`, `Password=`). La URL del webhook se oculta también de los mensajes de error de red.
+- Configuración › General › Avisos: estado de cada canal y **Enviar mensaje de prueba**.
+- **Límites**: la contraseña SMTP queda en texto plano en `appsettings.local.json` (hay modo sin contraseña con credenciales de
+  Windows); no hay reintentos si el servidor falla; no hay avisos por despliegue «iniciado» ni por ambiente ocupado; Teams se
+  probó contra un manejador HTTP falso, **no contra un webhook real**; el correo contra un servidor SMTP falso real pero **sin
+  TLS ni autenticación reales**.

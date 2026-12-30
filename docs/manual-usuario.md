@@ -199,6 +199,10 @@ Muestra, solo lectura, las carpetas de trabajo, las rutas de MSBuild y Git y la 
 oculta). Estos valores los configura TI en `appsettings.json` / `appsettings.local.json`; ver la
 [guía de instalación](manual-instalacion.md).
 
+La tarjeta **Avisos por correo o Teams** indica si cada canal está activo, a quién avisa y cuándo, y tiene el botón
+**Enviar mensaje de prueba** (sale por todos los canales activos, aunque la política diga «solo fallos»). Si un aviso no
+llega, el despliegue no se ve afectado; el motivo queda en el log.
+
 ## 7. Tema claro y oscuro
 
 ![Tema claro](img/historial-claro.png)
