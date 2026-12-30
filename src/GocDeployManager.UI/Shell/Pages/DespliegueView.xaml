@@ -141,6 +141,7 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <!-- El ícono va al inicio; el texto usa el resto del ancho y baja de línea si no cabe. -->
                 <Grid Grid.Row="0" Grid.Column="0" Margin="0,0,16,0">
@@ -220,12 +221,66 @@
                     <TextBlock Text="{Binding Tiempo}" FontFamily="Consolas" />
                 </StackPanel>
                 <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Margin="0,10,0,0" Minimum="0" Maximum="100" Value="{Binding Progreso}" />
+                <!-- Estado de cada sistema; al hacer clic se filtra el registro por ese sistema. -->
+                <ItemsControl Grid.Row="2" Grid.ColumnSpan="2" Margin="0,12,0,0" ItemsSource="{Binding EstadosSistemas}"
+                              Visibility="{Binding HayEstados, Converter={StaticResource BoolAVisibilidad}}" Focusable="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Margin="0,0,8,6" Padding="10,4" Cursor="Hand"
+                                    ToolTip="Filtrar el registro por este sistema"
+                                    Command="{Binding DataContext.FiltrarSistemaCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                    CommandParameter="{Binding}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding Icono}" FontFamily="Segoe UI Symbol" Foreground="{Binding Color}"
+                                               Margin="0,0,6,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding Texto}" Foreground="{Binding Color}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </Grid>
         </ui:Card>
 
         <!-- Salida -->
         <Border Grid.Row="4" Margin="0,16,0,0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Style="{StaticResource PanelContenedor}" ClipToBounds="True">
-            <ListBox x:Name="listaLog" ItemsSource="{Binding Log}" BorderThickness="0" Background="Transparent"
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- Búsqueda y filtros del registro. -->
+                <Grid Grid.Row="0" Margin="8,8,8,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MaxWidth="360" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ui:TextBox Grid.Column="0" Text="{Binding FiltroTexto, UpdateSourceTrigger=PropertyChanged}"
+                                PlaceholderText="Buscar en el registro..." ClearButtonEnabled="True"
+                                Icon="{ui:SymbolIcon Search24}" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
+                        <CheckBox Content="Solo errores y advertencias" IsChecked="{Binding SoloProblemas}" MinWidth="0" Margin="0,0,16,0" />
+                        <CheckBox Content="Ocultar detalle" IsChecked="{Binding OcultarDetalle}" MinWidth="0" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="{Binding ResumenFiltro}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                               Margin="12,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <StackPanel Grid.Column="3" Orientation="Horizontal">
+                        <ui:Button Content="Quitar filtros" Appearance="Transparent" Command="{Binding LimpiarFiltroCommand}" />
+                        <ui:Button Content="Copiar" Appearance="Transparent" Icon="{ui:SymbolIcon Copy24}" Click="Copiar_Click"
+                                   ToolTip="Copia al portapapeles las líneas que se ven" />
+                    </StackPanel>
+                </Grid>
+
+            <ListBox Grid.Row="1" x:Name="listaLog" ItemsSource="{Binding LogVista}" BorderThickness="0" Background="Transparent"
                      ScrollViewer.HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12"
                      SelectionMode="Extended" Padding="8">
                 <ListBox.ItemContainerStyle>
@@ -262,6 +317,7 @@
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
+            </Grid>
         </Border>
     </Grid>
     </ScrollViewer>

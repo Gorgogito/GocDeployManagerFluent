@@ -205,6 +205,63 @@ namespace GocDeployManager.Application.Tests
             Assert.That(resultado.Error, Does.Contain("Reversión automática desactivada").And.Contain("id-SIT").And.Contain("id-IDI"));
         }
 
+
+        private sealed class Captura : IProgress<MensajeSalidaDespliegue>
+        {
+            public List<MensajeSalidaDespliegue> Mensajes { get; } = new List<MensajeSalidaDespliegue>();
+            public void Report(MensajeSalidaDespliegue value) => Mensajes.Add(value);
+            public IEnumerable<string> Estados(string codigo) =>
+                Mensajes.Where(m => m.EstadoSistema.HasValue && m.SistemaCodigo == codigo).Select(m => m.EstadoSistema.Value.ToString());
+        }
+
+        [Test]
+        public void Estados_ConExito_CadaSistemaPasaPorSusFasesYTerminaDesplegado()
+        {
+            var captura = new Captura();
+
+            Orquestador().EjecutarDespliegue(Solicitud(), captura);
+
+            Assert.That(captura.Estados("SIT"), Is.EqualTo(new[] { "Validando", "Clonando", "Compilando", "Preparado", "Respaldando", "Preparado", "Copiando", "Desplegado" }));
+            Assert.That(captura.Estados("IDI").Last(), Is.EqualTo("Desplegado"));
+        }
+
+        [Test]
+        public void Estados_SiFallaLaCompilacionDelSegundo_ElSegundoFallaYElPrimeroQuedaPreparadoSinDesplegar()
+        {
+            _msbuild.Setup(m => m.EjecutarPaso(It.IsAny<PasoDeBuild>(), It.Is<string>(r => r.Contains("IDI")), It.IsAny<Action<string>>()))
+                .Returns(Result.Fail<string>("error CS1002"));
+            var captura = new Captura();
+
+            Orquestador().EjecutarDespliegue(Solicitud(), captura);
+
+            Assert.That(captura.Estados("IDI").Last(), Is.EqualTo("Fallido"));
+            Assert.That(captura.Estados("SIT").Last(), Is.EqualTo("Preparado"));
+        }
+
+        [Test]
+        public void Estados_SiFallaLaCopiaDelSegundo_ElSegundoFallaYAmbosSeRevierten()
+        {
+            FallaLaCopiaDe("IDI");
+            var captura = new Captura();
+
+            Orquestador().EjecutarDespliegue(Solicitud(), captura);
+
+            Assert.That(captura.Estados("SIT").Skip(captura.Estados("SIT").Count() - 2), Is.EqualTo(new[] { "Desplegado", "Revertido" }));
+            Assert.That(captura.Estados("IDI").TakeLast(2), Is.EqualTo(new[] { "Fallido", "Revertido" }));
+        }
+
+        [Test]
+        public void Estados_SiNoSePudoRevertir_QuedaSinRevertir()
+        {
+            FallaLaCopiaDe("IDI");
+            _respaldos.Setup(r => r.ExtraerA(It.Is<Respaldo>(x => x.Id == "id-SIT"), It.IsAny<string>())).Returns(Result.Fail("zip dañado"));
+            var captura = new Captura();
+
+            Orquestador().EjecutarDespliegue(Solicitud(), captura);
+
+            Assert.That(captura.Estados("SIT").Last(), Is.EqualTo("SinRevertir"));
+            Assert.That(captura.Estados("IDI").Last(), Is.EqualTo("Revertido"));
+        }
         [Test]
         public void SiLaCopiaDeUnSoloSistemaFalla_TambienSeRevierteLoQueQuedoAMedias()
         {

@@ -5,6 +5,8 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.ComponentModel;
+using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -26,6 +28,20 @@ namespace GocDeployManager.UI.Shell.Pages
         public Brush Fondo { get; init; }
         public FontWeight Peso { get; init; }
         public bool EsEncabezado { get; init; }
+        public NivelMensajeSalida Nivel { get; init; }
+    }
+
+    /// <summary>Estado de un sistema durante el despliegue, tal como se muestra en su indicador.</summary>
+    public sealed partial class EstadoSistemaItem : ObservableObject
+    {
+        public EstadoSistemaItem(Sistema sistema) { Sistema = sistema; }
+        public Sistema Sistema { get; }
+        public string Nombre => Sistema.Nombre;
+
+        [ObservableProperty] private string _icono = "\u25CB";
+        [ObservableProperty] private string _texto = "Pendiente";
+        [ObservableProperty] private Brush _color;
+        [ObservableProperty] private bool _esFinal;
     }
 
     public sealed partial class SistemaSeleccion : ObservableObject
@@ -80,6 +96,9 @@ namespace GocDeployManager.UI.Shell.Pages
         {
             _bootstrapper = bootstrapper;
             _sesion = sesion;
+            LogVista = CollectionViewSource.GetDefaultView(Log);
+            LogVista.Filter = CoincideConFiltro;
+            Log.CollectionChanged += (s, e) => { if (HayFiltro) ActualizarResumenFiltro(); };
             _reloj = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             _reloj.Tick += (s, e) => Tiempo = _cronometro.Elapsed.ToString(@"hh\:mm\:ss");
             Recargar();
@@ -93,6 +112,117 @@ namespace GocDeployManager.UI.Shell.Pages
         public ObservableCollection<Ambiente> Ambientes { get; } = new ObservableCollection<Ambiente>();
         public ObservableCollection<SistemaSeleccion> Sistemas { get; } = new ObservableCollection<SistemaSeleccion>();
         public ObservableCollection<LogItem> Log { get; } = new ObservableCollection<LogItem>();
+        public ObservableCollection<EstadoSistemaItem> EstadosSistemas { get; } = new ObservableCollection<EstadoSistemaItem>();
+        public bool HayEstados => EstadosSistemas.Count > 0;
+
+        /// <summary>Vista filtrada del registro (búsqueda, nivel y detalle).</summary>
+        public ICollectionView LogVista { get; }
+
+        [ObservableProperty] private string _filtroTexto = string.Empty;
+        [ObservableProperty] private bool _soloProblemas;
+        [ObservableProperty] private bool _ocultarDetalle;
+        [ObservableProperty] private string _resumenFiltro = string.Empty;
+
+        partial void OnFiltroTextoChanged(string value) => AplicarFiltro();
+        partial void OnSoloProblemasChanged(bool value) => AplicarFiltro();
+        partial void OnOcultarDetalleChanged(bool value) => AplicarFiltro();
+
+        public bool HayFiltro => !string.IsNullOrWhiteSpace(FiltroTexto) || SoloProblemas || OcultarDetalle;
+
+        private bool CoincideConFiltro(object objeto)
+        {
+            var item = (LogItem)objeto;
+            if (OcultarDetalle && item.Nivel == NivelMensajeSalida.Debug) return false;
+            if (SoloProblemas && item.Nivel != NivelMensajeSalida.Warning && item.Nivel != NivelMensajeSalida.Error) return false;
+            var texto = FiltroTexto?.Trim();
+            return string.IsNullOrEmpty(texto) || item.Mensaje.IndexOf(texto, StringComparison.CurrentCultureIgnoreCase) >= 0;
+        }
+
+        private void AplicarFiltro()
+        {
+            LogVista.Refresh();
+            ActualizarResumenFiltro();
+        }
+
+        private void ActualizarResumenFiltro()
+        {
+            if (!HayFiltro) { ResumenFiltro = string.Empty; return; }
+            var visibles = LogVista.Cast<object>().Count();
+            ResumenFiltro = $"{visibles} de {Log.Count} líneas";
+        }
+
+        [RelayCommand]
+        private void LimpiarFiltro()
+        {
+            FiltroTexto = string.Empty;
+            SoloProblemas = false;
+            OcultarDetalle = false;
+        }
+
+        /// <summary>Filtra el registro por las líneas de un sistema (todas llevan su nombre entre corchetes); repetir quita el filtro.</summary>
+        [RelayCommand]
+        private void FiltrarSistema(EstadoSistemaItem item)
+        {
+            if (item == null) return;
+            var clave = $"[{item.Nombre}]";
+            FiltroTexto = FiltroTexto == clave ? string.Empty : clave;
+        }
+
+        /// <summary>El texto de las líneas que se ven con el filtro actual, listo para pegar.</summary>
+        public string TextoVisible() => string.Join(Environment.NewLine,
+            LogVista.Cast<LogItem>().Select(i => string.IsNullOrEmpty(i.Hora) ? i.Mensaje : i.Hora + "  " + i.Mensaje));
+
+        private void IniciarEstados(IEnumerable<Sistema> sistemas)
+        {
+            EstadosSistemas.Clear();
+            foreach (var s in sistemas)
+            {
+                var item = new EstadoSistemaItem(s);
+                Aplicar(item, EstadoSistemaDespliegue.Pendiente);
+                EstadosSistemas.Add(item);
+            }
+            OnPropertyChanged(nameof(HayEstados));
+        }
+
+        private void AplicarEstado(string codigo, EstadoSistemaDespliegue estado)
+        {
+            var item = EstadosSistemas.FirstOrDefault(e => e.Sistema.Codigo == codigo);
+            if (item != null) Aplicar(item, estado);
+        }
+
+        private static void Aplicar(EstadoSistemaItem item, EstadoSistemaDespliegue estado)
+        {
+            switch (estado)
+            {
+                case EstadoSistemaDespliegue.Validando: Poner(item, "\u25D4", "Validando...", Etapa, false); break;
+                case EstadoSistemaDespliegue.Clonando: Poner(item, "\u25D4", "Clonando...", Etapa, false); break;
+                case EstadoSistemaDespliegue.Compilando: Poner(item, "\u25D4", "Compilando...", Etapa, false); break;
+                case EstadoSistemaDespliegue.Preparado: Poner(item, "\u25D1", "Listo para copiar", Etapa, false); break;
+                case EstadoSistemaDespliegue.Respaldando: Poner(item, "\u25D4", "Respaldando...", Etapa, false); break;
+                case EstadoSistemaDespliegue.Copiando: Poner(item, "\u25D5", "Copiando...", Etapa, false); break;
+                case EstadoSistemaDespliegue.Desplegado: Poner(item, "\u2714", "Desplegado", Exito, true); break;
+                case EstadoSistemaDespliegue.Fallido: Poner(item, "\u2716", "Falló", Peligro, true); break;
+                case EstadoSistemaDespliegue.Revertido: Poner(item, "\u21B6", "Revertido", Advertencia, true); break;
+                case EstadoSistemaDespliegue.SinRevertir: Poner(item, "\u26A0", "Sin revertir: revisar", Peligro, true); break;
+                default: Poner(item, "\u25CB", "Pendiente", Debug, false); break;
+            }
+        }
+
+        private static void Poner(EstadoSistemaItem item, string icono, string texto, Brush color, bool final)
+        {
+            item.Icono = icono;
+            item.Texto = texto;
+            item.Color = color;
+            item.EsFinal = final;
+        }
+
+        /// <summary>Al terminar con error, lo que no llegó a tocarse se marca como «Sin cambios» (no quedó a medias).</summary>
+        private void CerrarEstadosTrasFallo()
+        {
+            foreach (var item in EstadosSistemas.Where(e => !e.EsFinal))
+                Poner(item, "\u25CB", "Sin cambios", Debug, true);
+        }
+
 
         public bool UsaTexto => TipoIndex == TipoGoc || TipoIndex == TipoOtraRama;
         public bool UsaCarpetaLocal => TipoIndex == TipoCarpetaLocal;
@@ -265,6 +395,7 @@ namespace GocDeployManager.UI.Shell.Pages
             _totalEtapas = seleccionados.Count * (esLocal ? 3 : 4) + 1;
             _etapaActual = 0;
             Log.Clear();
+            IniciarEstados(seleccionados);
             Progreso = 0;
             Tiempo = "00:00:00";
             MostrarEtapa("Iniciando...", EstadoEtapa.EnCurso);
@@ -291,6 +422,7 @@ namespace GocDeployManager.UI.Shell.Pages
             else
             {
                 MostrarEtapa("Despliegue fallido.", EstadoEtapa.Fallido);
+                CerrarEstadosTrasFallo();
                 SeveridadResultado = InfoBarSeverity.Error;
                 MensajeResultado = PrimeraLinea(resultado.Error);
             }
@@ -316,6 +448,12 @@ namespace GocDeployManager.UI.Shell.Pages
 
         private void MostrarMensaje(MensajeSalidaDespliegue mensaje)
         {
+            if (mensaje.EstadoSistema.HasValue)
+            {
+                AplicarEstado(mensaje.SistemaCodigo, mensaje.EstadoSistema.Value);
+                return;
+            }
+
             if (mensaje.Etapa.HasValue)
             {
                 _etapaActual++;
@@ -327,7 +465,7 @@ namespace GocDeployManager.UI.Shell.Pages
                 Log.Add(new LogItem
                 {
                     Hora = string.Empty, Mensaje = mensaje.Texto, Texto = Blanco, Fondo = fondo,
-                    Peso = FontWeights.SemiBold, EsEncabezado = true,
+                    Peso = FontWeights.SemiBold, EsEncabezado = true, Nivel = mensaje.Nivel,
                 });
             }
             else
@@ -337,7 +475,7 @@ namespace GocDeployManager.UI.Shell.Pages
                 {
                     Hora = mensaje.Momento.ToString(formato),
                     Mensaje = Prefijo(mensaje.Nivel) + mensaje.Texto,
-                    Texto = ColorPara(mensaje.Nivel), Fondo = Transparente, Peso = FontWeights.Normal,
+                    Texto = ColorPara(mensaje.Nivel), Fondo = Transparente, Peso = FontWeights.Normal, Nivel = mensaje.Nivel,
                 });
             }
 

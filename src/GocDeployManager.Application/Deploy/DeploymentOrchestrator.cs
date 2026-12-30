@@ -146,12 +146,14 @@ namespace GocDeployManager.Application.Deploy
             foreach (var sistema in solicitud.Sistemas)
             {
                 ReportarInicioEtapa(progreso, Entidades.EtapaProgreso.Validacion, $"VALIDACIÓN — {sistema.Nombre}");
+                ReportarEstado(progreso, sistema, Entidades.EstadoSistemaDespliegue.Validando);
                 Reportar(progreso, Entidades.NivelMensajeSalida.Info, $"[{sistema.Nombre}] Resolviendo configuración...", esResumen: true);
 
                 var configuracionResultado = _sistemas.ObtenerConfiguracion(sistema);
                 if (configuracionResultado.IsFailure)
                 {
                     var error = $"[{sistema.Nombre}] {configuracionResultado.Error}";
+                    ReportarEstado(progreso, sistema, Entidades.EstadoSistemaDespliegue.Fallido);
                     Reportar(progreso, Entidades.NivelMensajeSalida.Error, error);
                     return RegistrarFalloYDevolver(respaldosCreados, solicitud, cronometroCompilacion.Elapsed, cronometroDespliegue.Elapsed,
                         progreso, "Validación", error);
@@ -161,6 +163,7 @@ namespace GocDeployManager.Application.Deploy
                 if (ambienteSistema == null)
                 {
                     var error = $"El ambiente '{solicitud.Ambiente.Nombre}' no tiene configurada una ruta para {sistema.Nombre}.";
+                    ReportarEstado(progreso, sistema, Entidades.EstadoSistemaDespliegue.Fallido);
                     Reportar(progreso, Entidades.NivelMensajeSalida.Error, error);
                     return RegistrarFalloYDevolver(respaldosCreados, solicitud, cronometroCompilacion.Elapsed, cronometroDespliegue.Elapsed,
                         progreso, "Validación", error);
@@ -178,6 +181,7 @@ namespace GocDeployManager.Application.Deploy
                 catch (ArgumentException ex)
                 {
                     var error = $"[{sistema.Nombre}] El código de sistema configurado tiene caracteres inválidos para una ruta (revisá Configuración › Bitbucket): {ex.Message}";
+                    ReportarEstado(progreso, sistema, Entidades.EstadoSistemaDespliegue.Fallido);
                     Reportar(progreso, Entidades.NivelMensajeSalida.Error, error);
                     return RegistrarFalloYDevolver(respaldosCreados, solicitud, cronometroCompilacion.Elapsed, cronometroDespliegue.Elapsed,
                         progreso, "Validación", error);
@@ -190,6 +194,7 @@ namespace GocDeployManager.Application.Deploy
                 catch (ArgumentException ex)
                 {
                     var error = $"[{sistema.Nombre}] La carpeta precompilada configurada tiene caracteres inválidos para una ruta (revisá Configuración › Bitbucket): {ex.Message}";
+                    ReportarEstado(progreso, sistema, Entidades.EstadoSistemaDespliegue.Fallido);
                     Reportar(progreso, Entidades.NivelMensajeSalida.Error, error);
                     return RegistrarFalloYDevolver(respaldosCreados, solicitud, cronometroCompilacion.Elapsed, cronometroDespliegue.Elapsed,
                         progreso, "Validación", error);
@@ -205,6 +210,7 @@ namespace GocDeployManager.Application.Deploy
                 else
                 {
                     ReportarInicioEtapa(progreso, Entidades.EtapaProgreso.Clonado, $"CLONADO — {sistema.Nombre}");
+                    ReportarEstado(progreso, sistema, Entidades.EstadoSistemaDespliegue.Clonando);
                     Reportar(progreso, Entidades.NivelMensajeSalida.Info, $"[{sistema.Nombre}] Rama: {solicitud.Referencia.Rama}");
                     Reportar(progreso, Entidades.NivelMensajeSalida.Info, $"[{sistema.Nombre}] Clonando/actualizando repositorio...", esResumen: true);
 
@@ -216,6 +222,7 @@ namespace GocDeployManager.Application.Deploy
                     if (clonado.IsFailure)
                     {
                         var error = $"[{sistema.Nombre}] Clonado: {PrimeraLinea(clonado.Error)}";
+                        ReportarEstado(progreso, sistema, Entidades.EstadoSistemaDespliegue.Fallido);
                         Reportar(progreso, Entidades.NivelMensajeSalida.Error, error);
                         return RegistrarFalloYDevolver(respaldosCreados, solicitud, cronometroCompilacion.Elapsed, cronometroDespliegue.Elapsed,
                             progreso, "Clonado", $"[{sistema.Nombre}] Clonado: {clonado.Error}");
@@ -225,6 +232,7 @@ namespace GocDeployManager.Application.Deploy
                 }
 
                 ReportarInicioEtapa(progreso, Entidades.EtapaProgreso.Compilacion, $"COMPILACIÓN — {sistema.Nombre}");
+                ReportarEstado(progreso, sistema, Entidades.EstadoSistemaDespliegue.Compilando);
                 cronometroCompilacion.Start();
                 foreach (var paso in configuracion.SecuenciaDeBuild.Pasos)
                 {
@@ -235,6 +243,7 @@ namespace GocDeployManager.Application.Deploy
                     {
                         cronometroCompilacion.Stop();
                         var error = $"[{sistema.Nombre}] Build ({paso.CarpetaProyecto}): {PrimeraLinea(build.Error)}";
+                        ReportarEstado(progreso, sistema, Entidades.EstadoSistemaDespliegue.Fallido);
                         Reportar(progreso, Entidades.NivelMensajeSalida.Error, error);
                         return RegistrarFalloYDevolver(respaldosCreados, solicitud, cronometroCompilacion.Elapsed, cronometroDespliegue.Elapsed,
                             progreso, "Compilación", $"[{sistema.Nombre}] Build ({paso.CarpetaProyecto}): {build.Error}");
@@ -245,6 +254,7 @@ namespace GocDeployManager.Application.Deploy
                 cronometroCompilacion.Stop();
 
                 preparados.Add(new SistemaPreparado(sistema, ambienteSistema.RutaDestino, rutaPrecompilada));
+                ReportarEstado(progreso, sistema, Entidades.EstadoSistemaDespliegue.Preparado);
             }
 
             // ── Fase 2: respaldar el estado actual de TODOS los destinos antes de copiar nada. ──
@@ -254,6 +264,7 @@ namespace GocDeployManager.Application.Deploy
             {
                 var sistema = preparado.Sistema;
                 ReportarInicioEtapa(progreso, Entidades.EtapaProgreso.Despliegue, $"DESPLIEGUE — {sistema.Nombre}");
+                ReportarEstado(progreso, sistema, Entidades.EstadoSistemaDespliegue.Respaldando);
                 Reportar(progreso, Entidades.NivelMensajeSalida.Info, $"[{sistema.Nombre}] Preparando archivos...", esResumen: true);
                 Reportar(progreso, Entidades.NivelMensajeSalida.Info, $"[{sistema.Nombre}] Respaldando el contenido actual de '{preparado.RutaDestino}'...", esResumen: true);
 
@@ -262,6 +273,7 @@ namespace GocDeployManager.Application.Deploy
                 if (respaldo.IsFailure)
                 {
                     var error = $"[{sistema.Nombre}] Respaldo: {respaldo.Error} No se desplegó nada.";
+                    ReportarEstado(progreso, sistema, Entidades.EstadoSistemaDespliegue.Fallido);
                     Reportar(progreso, Entidades.NivelMensajeSalida.Error, error);
                     return RegistrarFalloYDevolver(respaldosCreados, solicitud, cronometroCompilacion.Elapsed, cronometroDespliegue.Elapsed,
                         progreso, "Respaldo", error);
@@ -270,6 +282,7 @@ namespace GocDeployManager.Application.Deploy
                 if (respaldo.Value == null)
                 {
                     Reportar(progreso, Entidades.NivelMensajeSalida.Info, $"[{sistema.Nombre}] El destino no tiene contenido previo: no hay nada que respaldar.");
+                    ReportarEstado(progreso, sistema, Entidades.EstadoSistemaDespliegue.Preparado);
                     continue;
                 }
 
@@ -278,6 +291,7 @@ namespace GocDeployManager.Application.Deploy
                 Reportar(progreso, Entidades.NivelMensajeSalida.Success,
                     $"[{sistema.Nombre}] Respaldo {respaldo.Value.Id} creado ({respaldo.Value.Archivos} archivo(s), {Tamano(respaldo.Value.Bytes)}).");
                 _respaldos.Depurar(solicitud.Ambiente.Nombre, sistema.Codigo, _respaldosAConservar);
+                ReportarEstado(progreso, sistema, Entidades.EstadoSistemaDespliegue.Preparado);
             }
 
             // ── Fase 3: copiar. Si una copia falla, lo ya copiado se devuelve a su estado anterior (todo o nada). ──
@@ -302,6 +316,7 @@ namespace GocDeployManager.Application.Deploy
                 respaldosPorSistema.TryGetValue(sistema.Codigo, out var respaldoDelSistema);
                 copiados.Add((preparado, respaldoDelSistema));
 
+                ReportarEstado(progreso, sistema, Entidades.EstadoSistemaDespliegue.Copiando);
                 cronometroDespliegue.Start();
                 var copia = _deployer.Copiar(preparado.RutaPrecompilada, preparado.RutaDestino, patronesExclusion, onArchivo);
                 cronometroDespliegue.Stop();
@@ -309,6 +324,7 @@ namespace GocDeployManager.Application.Deploy
                 if (copia.IsFailure)
                 {
                     var error = $"[{sistema.Nombre}] Copia: {copia.Error}";
+                    ReportarEstado(progreso, sistema, Entidades.EstadoSistemaDespliegue.Fallido);
                     Reportar(progreso, Entidades.NivelMensajeSalida.Error, error);
 
                     var reversion = RevertirAutomaticamente(copiados, patronesExclusion, progreso);
@@ -318,6 +334,7 @@ namespace GocDeployManager.Application.Deploy
 
                 Reportar(progreso, Entidades.NivelMensajeSalida.Success,
                     $"[{sistema.Nombre}] Copia finalizada correctamente. {archivosCopiados} archivo(s) copiado(s), {archivosOmitidos} omitido(s).");
+                ReportarEstado(progreso, sistema, Entidades.EstadoSistemaDespliegue.Desplegado);
             }
 
             ReportarInicioEtapa(progreso, Entidades.EtapaProgreso.Finalizacion, "FINALIZACIÓN");
@@ -386,6 +403,7 @@ namespace GocDeployManager.Application.Deploy
                     sinContenidoPrevio.Add(preparado.Sistema.Codigo);
                     Reportar(progreso, Entidades.NivelMensajeSalida.Warning,
                         $"[{nombre}] No tenía contenido previo: no hay respaldo con qué revertirlo.");
+                        ReportarEstado(progreso, preparado.Sistema, Entidades.EstadoSistemaDespliegue.SinRevertir);
                     continue;
                 }
 
@@ -404,11 +422,13 @@ namespace GocDeployManager.Application.Deploy
                 {
                     revertidos.Add(preparado.Sistema.Codigo);
                     Reportar(progreso, Entidades.NivelMensajeSalida.Success, $"[{nombre}] Revertido al estado anterior.");
+                    ReportarEstado(progreso, preparado.Sistema, Entidades.EstadoSistemaDespliegue.Revertido);
                 }
                 else
                 {
                     fallidos.Add($"{preparado.Sistema.Codigo} (respaldo {respaldo.Id})");
                     Reportar(progreso, Entidades.NivelMensajeSalida.Error, $"[{nombre}] No se pudo revertir: {resultado.Error}");
+                    ReportarEstado(progreso, preparado.Sistema, Entidades.EstadoSistemaDespliegue.SinRevertir);
                     _logger.Error($"Reversión automática fallida: sistema={preparado.Sistema.Codigo} respaldo={respaldo.Id}. Motivo: {resultado.Error}");
                 }
             }
@@ -550,6 +570,9 @@ namespace GocDeployManager.Application.Deploy
 
         private static void Reportar(IProgress<Entidades.MensajeSalidaDespliegue> progreso, Entidades.NivelMensajeSalida nivel, string texto, bool esResumen = false) =>
             progreso?.Report(Entidades.MensajeSalidaDespliegue.Crear(nivel, texto, esResumen));
+
+        private static void ReportarEstado(IProgress<Entidades.MensajeSalidaDespliegue> progreso, Entidades.Sistema sistema, Entidades.EstadoSistemaDespliegue estado) =>
+            progreso?.Report(Entidades.MensajeSalidaDespliegue.CambioDeEstado(sistema.Codigo, estado));
 
         private static void ReportarInicioEtapa(IProgress<Entidades.MensajeSalidaDespliegue> progreso, Entidades.EtapaProgreso etapa, string texto) =>
             progreso?.Report(Entidades.MensajeSalidaDespliegue.InicioDeEtapa(etapa, texto));

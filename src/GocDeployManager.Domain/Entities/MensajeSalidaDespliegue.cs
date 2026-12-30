@@ -32,13 +32,28 @@ namespace GocDeployManager.Domain.Entities
         /// </summary>
         public bool EsResumen { get; }
 
-        private MensajeSalidaDespliegue(DateTime momento, NivelMensajeSalida nivel, string texto, EtapaProgreso? etapa, bool esResumen)
+        /// <summary>
+        /// Si no es nulo, el mensaje no es una línea de salida sino un cambio de estado de <see cref="Sistema"/>:
+        /// la pantalla actualiza su indicador y no lo muestra en el registro.
+        /// </summary>
+        public EstadoSistemaDespliegue? EstadoSistema { get; }
+
+        /// <summary>Código del sistema al que se refiere un cambio de estado.</summary>
+        public string SistemaCodigo { get; }
+
+        public static MensajeSalidaDespliegue CambioDeEstado(string sistemaCodigo, EstadoSistemaDespliegue estado) =>
+            new MensajeSalidaDespliegue(DateTime.Now, NivelMensajeSalida.Info, $"{sistemaCodigo}: {estado}", null, false, estado, sistemaCodigo);
+
+        private MensajeSalidaDespliegue(DateTime momento, NivelMensajeSalida nivel, string texto, EtapaProgreso? etapa, bool esResumen,
+            EstadoSistemaDespliegue? estadoSistema = null, string sistemaCodigo = null)
         {
             Momento = momento;
             Nivel = nivel;
             Texto = Guard.ContraNuloOVacio(texto, nameof(texto));
             Etapa = etapa;
             EsResumen = esResumen;
+            EstadoSistema = estadoSistema;
+            SistemaCodigo = sistemaCodigo;
         }
 
         public static MensajeSalidaDespliegue Crear(NivelMensajeSalida nivel, string texto, bool esResumen = false) =>

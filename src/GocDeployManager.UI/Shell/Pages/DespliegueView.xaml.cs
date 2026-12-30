@@ -16,12 +16,13 @@ namespace GocDeployManager.UI.Shell.Pages
                 new ConfirmarCriticoWindow(resumen) { Owner = System.Windows.Window.GetWindow(this) }.ShowDialog() == true;
             InitializeComponent();
 
-            // Auto-scroll al último mensaje de la salida.
+            // Auto-scroll al último mensaje de la salida (el de la vista filtrada, que puede ser otro).
             ((INotifyCollectionChanged)_vm.Log).CollectionChanged += (s, e) =>
-            {
-                if (_vm.Log.Count > 0)
-                    listaLog.ScrollIntoView(_vm.Log[_vm.Log.Count - 1]);
-            };
+                Dispatcher.BeginInvoke(new System.Action(() =>
+                {
+                    if (listaLog.Items.Count > 0)
+                        listaLog.ScrollIntoView(listaLog.Items[listaLog.Items.Count - 1]);
+                }), System.Windows.Threading.DispatcherPriority.Background);
 
             // Al volver a la pantalla, refresca ambientes/ramas (pudieron cambiar en Configuración).
             Loaded += (s, e) => _vm.Recargar();
@@ -49,6 +50,14 @@ namespace GocDeployManager.UI.Shell.Pages
             var alto = System.Math.Max(desplazamiento.ActualHeight, fijo + AltoMinimoSalida);
             if (alto > 0 && !(System.Math.Abs(contenido.Height - alto) < 0.5))
                 contenido.Height = alto;
+        }
+
+        private void Copiar_Click(object sender, System.Windows.RoutedEventArgs e)
+        {
+            var texto = _vm.TextoVisible();
+            if (string.IsNullOrEmpty(texto)) return;
+            try { System.Windows.Clipboard.SetText(texto); }
+            catch (System.Runtime.InteropServices.COMException) { /* el portapapeles lo tiene otro programa: se puede reintentar */ }
         }
 
         private void Examinar_Click(object sender, System.Windows.RoutedEventArgs e)
