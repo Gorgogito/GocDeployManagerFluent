@@ -13,7 +13,7 @@ namespace GocDeployManager.Application.Respaldos
     public sealed class RespaldoService
     {
         /// <summary>Valor de la columna GOC del historial para una reversión.</summary>
-        public const string EtiquetaReversion = "REVERSIÓN";
+        public const string EtiquetaReversion = Despliegue.EtiquetaReversion;
 
         private readonly IRespaldoStore _respaldos;
         private readonly RestauradorDeRespaldos _restaurador;
@@ -21,6 +21,7 @@ namespace GocDeployManager.Application.Respaldos
         private readonly IDeployHistoryRepository _historial;
         private readonly IBloqueoDespliegue _bloqueo;
         private readonly IAppLogger _logger;
+        private readonly INotificadorDespliegue _notificador;
 
         public RespaldoService(
             IRespaldoStore respaldos,
@@ -29,7 +30,8 @@ namespace GocDeployManager.Application.Respaldos
             IDeployHistoryRepository historial,
             IBloqueoDespliegue bloqueo,
             IAppLogger logger,
-            string carpetaTemporal)
+            string carpetaTemporal,
+            INotificadorDespliegue notificador = null)
         {
             _respaldos = Guard.ContraNulo(respaldos, nameof(respaldos));
             _restaurador = new RestauradorDeRespaldos(respaldos, deployer, carpetaTemporal);
@@ -37,6 +39,7 @@ namespace GocDeployManager.Application.Respaldos
             _historial = Guard.ContraNulo(historial, nameof(historial));
             _bloqueo = Guard.ContraNulo(bloqueo, nameof(bloqueo));
             _logger = Guard.ContraNulo(logger, nameof(logger));
+            _notificador = notificador;
         }
 
         public IReadOnlyList<Respaldo> Listar(string ambiente = null, string sistemaCodigo = null) =>
@@ -89,6 +92,8 @@ namespace GocDeployManager.Application.Respaldos
                     respaldo.Ambiente, new[] { respaldo.SistemaCodigo }, TimeSpan.Zero, duracion, resultado.Error, observaciones);
 
             _historial.Registrar(registro);
+            try { _notificador?.Notificar(registro); }
+            catch (Exception ex) { _logger.Error("Error inesperado al enviar el aviso de la reversión.", ex); }
             if (resultado.IsSuccess) _logger.Info($"Reversión exitosa: respaldo={respaldo.Id}.");
             else _logger.Error($"Reversión fallida: respaldo={respaldo.Id}. Motivo: {resultado.Error}");
 

@@ -62,7 +62,7 @@ namespace GocDeployManager.Application.Tests
 
         private static string Codigo(string destino) => destino.EndsWith("SIT") ? "SIT" : "IDI";
 
-        private DeploymentOrchestrator Orquestador(bool revertirSiFalla = true)
+        private DeploymentOrchestrator Orquestador(bool revertirSiFalla = true, INotificadorDespliegue notificador = null)
         {
             var sistemas = new Mock<ISistemaRepository>();
             foreach (var s in new[] { _sit, _idi })
@@ -73,7 +73,7 @@ namespace GocDeployManager.Application.Tests
 
             return new DeploymentOrchestrator(_git.Object, _msbuild.Object, _deployer.Object, sistemas.Object, exclusiones.Object,
                 _historial.Object, _respaldos.Object, Bloqueos.Libre().Object, Entornos.Correcto().Object, new Mock<IAppLogger>().Object,
-                revertirSiFalla: revertirSiFalla);
+                revertirSiFalla: revertirSiFalla, notificador: notificador);
         }
 
         private SolicitudDespliegue Solicitud() => new SolicitudDespliegue(
@@ -261,6 +261,54 @@ namespace GocDeployManager.Application.Tests
 
             Assert.That(captura.Estados("SIT").Last(), Is.EqualTo("SinRevertir"));
             Assert.That(captura.Estados("IDI").Last(), Is.EqualTo("Revertido"));
+        }
+
+        [Test]
+        public void Aviso_UnDespliegueExitosoNotificaElRegistroDelHistorial()
+        {
+            var avisos = new List<Despliegue>();
+            var notificador = new Mock<INotificadorDespliegue>();
+            notificador.Setup(n => n.Notificar(It.IsAny<Despliegue>())).Callback<Despliegue>(avisos.Add).Returns(Result.Ok());
+
+            Orquestador(notificador: notificador.Object).EjecutarDespliegue(Solicitud());
+
+            Assert.That(avisos, Has.Count.EqualTo(1));
+            Assert.That(avisos[0], Is.SameAs(_registrado), "se avisa del mismo registro que quedó en el historial");
+            Assert.That(avisos[0].Resultado, Is.EqualTo(ResultadoDespliegue.Exitoso));
+        }
+
+        [Test]
+        public void Aviso_UnDespliegueFallidoTambienNotifica()
+        {
+            FallaLaCopiaDe("IDI");
+            var avisos = new List<Despliegue>();
+            var notificador = new Mock<INotificadorDespliegue>();
+            notificador.Setup(n => n.Notificar(It.IsAny<Despliegue>())).Callback<Despliegue>(avisos.Add).Returns(Result.Ok());
+
+            Orquestador(notificador: notificador.Object).EjecutarDespliegue(Solicitud());
+
+            Assert.That(avisos, Has.Count.EqualTo(1));
+            Assert.That(avisos[0].Resultado, Is.EqualTo(ResultadoDespliegue.Fallido));
+        }
+
+        [Test]
+        public void Aviso_SiElNotificadorFallaOLanza_ElDespliegueSigueSiendoExitoso()
+        {
+            var falla = new Mock<INotificadorDespliegue>();
+            falla.Setup(n => n.Notificar(It.IsAny<Despliegue>())).Returns(Result.Fail("SMTP caído"));
+            Assert.That(Orquestador(notificador: falla.Object).EjecutarDespliegue(Solicitud()).IsSuccess, Is.True);
+
+            var lanza = new Mock<INotificadorDespliegue>();
+            lanza.Setup(n => n.Notificar(It.IsAny<Despliegue>())).Throws(new InvalidOperationException("kaboom"));
+            SetUp();
+            Assert.That(Orquestador(notificador: lanza.Object).EjecutarDespliegue(Solicitud()).IsSuccess, Is.True);
+            Assert.That(_registrado.Resultado, Is.EqualTo(ResultadoDespliegue.Exitoso));
+        }
+
+        [Test]
+        public void Aviso_SinNotificadorConfigurado_NoHaceNada()
+        {
+            Assert.That(Orquestador().EjecutarDespliegue(Solicitud()).IsSuccess, Is.True);
         }
         [Test]
         public void SiLaCopiaDeUnSoloSistemaFalla_TambienSeRevierteLoQueQuedoAMedias()

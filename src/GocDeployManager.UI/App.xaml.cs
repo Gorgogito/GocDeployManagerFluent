@@ -7,6 +7,16 @@ namespace GocDeployManager.UI
 {
     public partial class App : System.Windows.Application
     {
+        private Bootstrapper _bootstrapper;
+
+        protected override void OnExit(ExitEventArgs e)
+        {
+            // Un aviso por correo o Teams puede estar en camino: se le da un margen corto antes de cerrar.
+            try { _bootstrapper?.EsperarAvisos(TimeSpan.FromSeconds(10)); }
+            catch (Exception) { }
+            base.OnExit(e);
+        }
+
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
@@ -24,6 +34,7 @@ namespace GocDeployManager.UI
             try
             {
                 bootstrapper = new Bootstrapper();
+                _bootstrapper = bootstrapper;
             }
             catch (Exception ex)
             {

@@ -13,6 +13,9 @@ namespace GocDeployManager.Domain.Entities
     /// </summary>
     public sealed class Despliegue
     {
+        /// <summary>Valor de la columna GOC del historial para una reversión de respaldo (no es un GOC real).</summary>
+        public const string EtiquetaReversion = "REVERSIÓN";
+
         public DateTime FechaHora { get; }
         public string UsuarioAplicacion { get; }
         public string UsuarioWindows { get; }

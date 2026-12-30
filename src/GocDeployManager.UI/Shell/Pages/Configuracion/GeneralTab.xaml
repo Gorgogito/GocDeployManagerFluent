@@ -38,6 +38,21 @@
                     <ui:TextBox x:Name="txtConexion" IsReadOnly="True" />
                 </StackPanel>
             </ui:Card>
+
+            <ui:Card Padding="20" Margin="0,16,0,0">
+                <StackPanel>
+                    <TextBlock Text="Avisos por correo o Teams" FontWeight="SemiBold" Margin="0,0,0,12" />
+                    <TextBlock Text="Correo" Margin="0,0,0,4" />
+                    <ui:TextBox x:Name="txtCorreo" IsReadOnly="True" />
+                    <TextBlock Text="Teams" Margin="0,12,0,4" />
+                    <ui:TextBox x:Name="txtTeams" IsReadOnly="True" />
+                    <TextBlock Text="Cuándo se avisa" Margin="0,12,0,4" />
+                    <ui:TextBox x:Name="txtPolitica" IsReadOnly="True" />
+                    <ui:Button x:Name="btnProbarAvisos" Content="Enviar mensaje de prueba" Icon="{ui:SymbolIcon Mail24}"
+                               Click="ProbarAvisos_Click" Margin="0,16,0,0" HorizontalAlignment="Left" />
+                    <ui:InfoBar x:Name="barraAvisos" IsClosable="True" Margin="0,12,0,0" />
+                </StackPanel>
+            </ui:Card>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

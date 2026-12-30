@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using GocDeployManager.Application.Ambientes;
@@ -6,6 +7,7 @@ using GocDeployManager.Application.Auth;
 using GocDeployManager.Application.Deploy;
 using GocDeployManager.Application.Exclusiones;
 using GocDeployManager.Application.Historial;
+using GocDeployManager.Application.Notificaciones;
 using GocDeployManager.Application.Ramas;
 using GocDeployManager.Application.Respaldos;
 using GocDeployManager.Application.Sistemas;
@@ -14,6 +16,7 @@ using GocDeployManager.Domain.Abstractions;
 using GocDeployManager.Infrastructure.Build;
 using GocDeployManager.Infrastructure.Deploy;
 using GocDeployManager.Infrastructure.Git;
+using GocDeployManager.Infrastructure.Notificaciones;
 using GocDeployManager.Infrastructure.SqlServer;
 using GocDeployManager.Services;
 using Microsoft.Extensions.Configuration;
@@ -53,6 +56,20 @@ namespace GocDeployManager.UI
         /// <summary>Avisar (barra de tareas y sonido) cuando el despliegue termina y la ventana no está al frente.</summary>
         public bool AvisarAlTerminar { get; }
         public bool SonidoAlTerminar { get; }
+
+        // ── Avisos por correo / Teams (apagados por defecto) ──
+        private NotificadorEnSegundoPlano _notificadorEnSegundoPlano;
+
+        /// <summary>Envía por todos los canales habilitados sin consultar la política: para el mensaje de prueba.</summary>
+        public NotificadorCompuesto NotificadorDePrueba { get; private set; }
+
+        /// <summary>Resumen legible de cada canal para la pantalla de Configuración (sin secretos).</summary>
+        public string EstadoCorreo { get; private set; }
+        public string EstadoTeams { get; private set; }
+        public string EstadoPolitica { get; private set; }
+
+        /// <summary>Da un margen a los avisos en curso al cerrar la aplicación.</summary>
+        public void EsperarAvisos(TimeSpan maximo) => _notificadorEnSegundoPlano?.Esperar(maximo);
 
         /// <summary>Tiempo máximo de cada comando git / paso de MSBuild; null = sin límite.</summary>
         public TimeSpan? TiempoMaximoGit { get; }
@@ -124,14 +141,55 @@ namespace GocDeployManager.UI
             var verificador = new VerificadorEntorno(rutaGitExe, rutaMsBuildExe);
             Logger = new NLogAppLogger(RutaLogs);
 
+            // Los avisos son opcionales: cada canal solo se activa si está habilitado y bien configurado.
+            var canales = new List<INotificadorDespliegue>();
+            var correo = new OpcionesCorreo
+            {
+                Servidor = config["Notificaciones:Correo:Servidor"],
+                Puerto = int.TryParse(config["Notificaciones:Correo:Puerto"], out var puertoSmtp) ? puertoSmtp : 587,
+                UsarSsl = !bool.TryParse(config["Notificaciones:Correo:UsarSsl"], out var ssl) || ssl,
+                Usuario = config["Notificaciones:Correo:Usuario"],
+                Contrasena = config["Notificaciones:Correo:Contrasena"],
+                De = config["Notificaciones:Correo:De"],
+                Para = config.GetSection("Notificaciones:Correo:Para").GetChildren().Select(c => c.Value).Where(v => !string.IsNullOrWhiteSpace(v)).ToList(),
+            };
+            if (!(bool.TryParse(config["Notificaciones:Correo:Habilitado"], out var correoOn) && correoOn))
+                EstadoCorreo = "Desactivado";
+            else if (correo.Validar() is string problemaCorreo)
+                EstadoCorreo = "Habilitado pero incompleto: " + problemaCorreo;
+            else
+            {
+                canales.Add(new NotificadorCorreo(correo));
+                EstadoCorreo = $"Activo: {correo.Servidor}:{correo.Puerto} → {string.Join(", ", correo.Para)}";
+            }
+
+            var urlTeams = config["Notificaciones:Teams:WebhookUrl"];
+            if (!(bool.TryParse(config["Notificaciones:Teams:Habilitado"], out var teamsOn) && teamsOn))
+                EstadoTeams = "Desactivado";
+            else if (NotificadorTeams.ValidarUrl(urlTeams) is string problemaTeams)
+                EstadoTeams = "Habilitado pero incompleto: " + problemaTeams;
+            else
+            {
+                canales.Add(new NotificadorTeams(urlTeams));
+                EstadoTeams = "Activo (webhook configurado)";
+            }
+
+            var soloFallos = string.Equals(config["Notificaciones:Cuando"], "SoloFallos", StringComparison.OrdinalIgnoreCase);
+            var ambientesAviso = config.GetSection("Notificaciones:Ambientes").GetChildren().Select(c => c.Value).Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
+            EstadoPolitica = (soloFallos ? "Solo despliegues fallidos" : "Todos los despliegues") +
+                             (ambientesAviso.Count > 0 ? " · ambientes: " + string.Join(", ", ambientesAviso) : " · todos los ambientes");
+
+            var compuesto = new NotificadorCompuesto(canales, new PoliticaDeNotificacion(soloFallos, ambientesAviso), Logger);
+            NotificadorDePrueba = compuesto;
+            _notificadorEnSegundoPlano = canales.Count > 0 ? new NotificadorEnSegundoPlano(compuesto, Logger) : null;
             Autenticacion = new AuthenticationService(appUserRepo, hasher, protector, Logger);
             Usuarios = new UserManagementService(appUserRepo, hasher, protector, Logger);
             Ambientes = new AmbienteManagementService(ambienteRepo);
             Sistemas = new SistemaManagementService(sistemaRepo);
             Historial = new HistorialQueryService(historialRepo);
             Ramas = new RamaManagementService(ramaRepo);
-            Orquestador = new DeploymentOrchestrator(git, msbuild, deployer, sistemaRepo, exclusionRepo, historialRepo, respaldoStore, bloqueo, verificador, Logger, RespaldosAConservar, EspacioMinimoBytes, RevertirSiFalla, RutaTemporales);
-            Respaldos = new RespaldoService(respaldoStore, deployer, exclusionRepo, historialRepo, bloqueo, Logger, RutaTemporales);
+            Orquestador = new DeploymentOrchestrator(git, msbuild, deployer, sistemaRepo, exclusionRepo, historialRepo, respaldoStore, bloqueo, verificador, Logger, RespaldosAConservar, EspacioMinimoBytes, RevertirSiFalla, RutaTemporales, _notificadorEnSegundoPlano);
+            Respaldos = new RespaldoService(respaldoStore, deployer, exclusionRepo, historialRepo, bloqueo, Logger, RutaTemporales, _notificadorEnSegundoPlano);
             Exclusiones = new ReglasExclusionService(exclusionRepo, Logger);
         }
 

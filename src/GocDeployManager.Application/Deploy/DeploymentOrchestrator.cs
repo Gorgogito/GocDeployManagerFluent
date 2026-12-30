@@ -33,6 +33,7 @@ namespace GocDeployManager.Application.Deploy
         private readonly long _espacioMinimoBytes;
         private readonly int _respaldosAConservar;
         private readonly bool _revertirSiFalla;
+        private readonly INotificadorDespliegue _notificador;
         private readonly RestauradorDeRespaldos _restaurador;
         private readonly IAppLogger _logger;
 
@@ -50,7 +51,8 @@ namespace GocDeployManager.Application.Deploy
             int respaldosAConservar = 5,
             long espacioMinimoBytes = 500L * 1024 * 1024,
             bool revertirSiFalla = true,
-            string carpetaTemporal = null)
+            string carpetaTemporal = null,
+            INotificadorDespliegue notificador = null)
         {
             _git = Guard.ContraNulo(git, nameof(git));
             _msbuild = Guard.ContraNulo(msbuild, nameof(msbuild));
@@ -65,6 +67,7 @@ namespace GocDeployManager.Application.Deploy
             _respaldosAConservar = Math.Max(1, respaldosAConservar);
             _espacioMinimoBytes = Math.Max(0, espacioMinimoBytes);
             _revertirSiFalla = revertirSiFalla;
+            _notificador = notificador;
             _restaurador = new RestauradorDeRespaldos(_respaldos, _deployer,
                 string.IsNullOrWhiteSpace(carpetaTemporal) ? Path.Combine(Path.GetTempPath(), "GocDeployManager") : carpetaTemporal);
         }
@@ -358,8 +361,24 @@ namespace GocDeployManager.Application.Deploy
                 Observaciones(solicitud, respaldosCreados));
 
             _historial.Registrar(despliegueExitoso);
+            Avisar(despliegueExitoso);
             _logger.Info($"Despliegue exitoso: referencia={solicitud.Referencia.Etiqueta} (compilación {cronometroCompilacion.Elapsed:hh\\:mm\\:ss}, despliegue {cronometroDespliegue.Elapsed:hh\\:mm\\:ss}).");
             return Result.Ok();
+        }
+
+        /// <summary>Avisa por los canales configurados. Nunca cambia el resultado del despliegue: un fallo aquí solo se registra.</summary>
+        private void Avisar(Entidades.Despliegue despliegue)
+        {
+            if (_notificador == null) return;
+            try
+            {
+                var r = _notificador.Notificar(despliegue);
+                if (r.IsFailure) _logger.Warn($"No se pudo enviar el aviso del despliegue: {r.Error}");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error("Error inesperado al enviar el aviso del despliegue.", ex);
+            }
         }
 
         private sealed class SistemaPreparado
@@ -467,6 +486,7 @@ namespace GocDeployManager.Application.Deploy
                 Observaciones(solicitud, respaldosCreados));
 
             _historial.Registrar(despliegueFallido);
+            Avisar(despliegueFallido);
             _logger.Error($"Despliegue fallido: referencia={solicitud.Referencia.Etiqueta}. Motivo: {error}");
             return Result.Fail(error);
         }
