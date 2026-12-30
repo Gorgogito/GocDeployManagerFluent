@@ -87,7 +87,7 @@ Claves disponibles (todas opcionales en el archivo local, salvo la conexión):
     "Respaldos": ".\\Data\\Respaldos"
   },
   "AmbientesCriticos": [ "Producción" ],
-  "Despliegue": { "RevertirSiFalla": true },
+  "Despliegue": { "RevertirSiFalla": true, "CopiaDiferencial": true },
   "Notificaciones": { "AlTerminar": true, "Sonido": true },
   "Validacion": { "EspacioMinimoMB": 500 },
   "Respaldos": {
@@ -102,6 +102,8 @@ La pestaña *Configuración › General* muestra los valores efectivos (con la c
 `Despliegue:RevertirSiFalla` (`true`) activa la reversión automática cuando una copia falla en un despliegue de uno o
 varios sistemas; con `false` el ambiente queda como esté y el mensaje indica qué respaldos restaurar a mano.
 
+
+`Despliegue:CopiaDiferencial` (`true`): no reescribe en el destino los archivos idénticos (mismo tamaño y mismos bytes). Con `false` se copia todo siempre, como antes de la v2.3.3.
 `Validacion:EspacioMinimoMB` (500) es el espacio libre mínimo exigido en cada carpeta de destino y en la de clonado antes
 de desplegar; `0` desactiva la comprobación. Si no se puede determinar el espacio (p. ej. un recurso compartido sin
 permiso de consulta) solo se muestra una advertencia.

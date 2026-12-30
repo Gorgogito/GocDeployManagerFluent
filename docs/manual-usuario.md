@@ -81,6 +81,9 @@ el [Historial](#5-historial).
 - Una vez iniciado, el despliegue **no se puede cancelar**.
 - El destino es un **espejo** del origen: se sobrescriben los archivos y **se borran** los del destino que no estén
   en el origen, salvo los protegidos por las reglas de exclusión (p. ej. `web.config`).
+  Los archivos que ya están **idénticos** en el destino no se reescriben (copia diferencial): el despliegue es más rápido
+  en carpetas de red y no toca lo que no cambió; el resultado final es el mismo. El registro lo informa como
+  «N copiado(s), M sin cambios, K protegido(s)». Se desactiva con `Despliegue:CopiaDiferencial` = `false`.
 - **Todo o nada.** Con varios sistemas, primero se clonan y compilan **todos** y se respalda el destino de **todos**; solo
   entonces se copia. Si falla la compilación o un respaldo, no se toca ningún ambiente. Si falla una **copia**, los
   sistemas ya copiados (y el que falló, que pudo quedar a medias) se **devuelven automáticamente a su estado anterior**
@@ -161,7 +164,7 @@ Todos los roles pueden consultar el historial.
 ![Ambientes](img/config-ambientes.png)
 
 Cada ambiente define qué sistemas admite y la **ruta de destino** de cada uno. Seleccione un ambiente (o *Nuevo*),
-edite la tabla con *Agregar sistema* / *Quitar* y presione **Guardar ambiente**. *Eliminar* pide confirmación.
+edite la tabla (el botón **Examinar...** de cada fila abre el selector de carpetas; también puede escribir una ruta de red) con *Agregar sistema* / *Quitar* y presione **Guardar ambiente**. *Eliminar* pide confirmación.
 
 ### 6.3 Sistemas
 

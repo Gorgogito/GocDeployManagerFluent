@@ -146,6 +146,7 @@ problema que motivó la decisión de plataforma). Ver [manual-instalacion.md](ma
 | 2026-12-30 | v2.3.0: despliegue de varios sistemas en tres fases y reversión automática si falla una copia (`RestauradorDeRespaldos`); 234 tests |
 | 2026-12-30 | v2.3.1: estado por sistema en la pantalla de despliegue y búsqueda/filtros del registro; 238 tests |
 | 2026-12-30 | v2.3.2: aviso al terminar el despliegue (barra de tareas y sonido, `AvisoDeFin`) |
+| 2026-12-30 | v2.3.3: copia diferencial (`FileDeployer`, `ResultadoArchivo`) y selector de carpeta en Ambientes; 248 tests |
 
 ## 8. Pendientes y deuda conocida
 
@@ -275,3 +276,16 @@ problema que motivó la decisión de plataforma). Ver [manual-instalacion.md](ma
   hasta que vuelva al frente, `TaskbarItemInfo` lo deja verde/rojo y suena `SystemSounds` (Asterisk/Hand). No usa toasts de
   Windows ni `NotifyIcon` para no añadir dependencias (WinForms/WinRT). Config: `Notificaciones:AlTerminar` y `:Sonido`.
 - No verificado visualmente (no hay tests de interfaz): comprobar con la ventana minimizada y en segundo plano.
+
+**Copia diferencial y selector de carpeta de destino (v2.3.3)**
+- `FileDeployer(soloCambios)` ya no reescribe un archivo cuyo destino es idéntico: distinto tamaño → copia; mismo tamaño → se
+  comparan los bytes (flujo en bloques, `FileShare.ReadWrite`). **La fecha de modificación no se usa de atajo**: una prueba
+  existente lo demostró (dos versiones del mismo tamaño escritas casi a la vez tienen la misma fecha y se habría saltado un
+  cambio real). El borrado de lo que sobra y las exclusiones no cambian; el resultado en disco es idéntico al de la copia completa.
+- `IFileDeployer.Copiar` informa por archivo con `ResultadoArchivo` (`Copiado`/`Protegido`/`SinCambios`) en lugar de un `bool`;
+  el orquestador resume «N copiado(s), M sin cambios, K protegido(s)» y no anota línea por archivo sin cambios.
+  La restauración de respaldos usa el mismo `FileDeployer`, así que también es diferencial.
+- Config `Despliegue:CopiaDiferencial` (true). Beneficio esperado: menos escritura en recursos de red y no tocar archivos en uso
+  por IIS que no cambiaron; no medido en un ambiente real.
+- Pestaña Configuración › Ambientes: botón **Examinar...** por fila para elegir la carpeta de destino (`OpenFolderDialog`).
+  El selector de carpeta del despliegue desde carpeta local ya existía desde v2.2.0. Sin verificar visualmente.
