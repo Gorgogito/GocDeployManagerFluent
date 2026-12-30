@@ -149,6 +149,7 @@ problema que motivó la decisión de plataforma). Ver [manual-instalacion.md](ma
 | 2026-12-30 | v2.3.3: copia diferencial (`FileDeployer`, `ResultadoArchivo`) y selector de carpeta en Ambientes; 248 tests |
 | 2026-12-30 | v2.3.4: avisos por correo (SMTP) y Teams (webhook) al terminar despliegues y reversiones; `INotificadorDespliegue`; 284 tests |
 | 2026-12-30 | v2.3.5: estado actual por sistema antes de desplegar, aviso permanente de ambiente crítico y confirmación escrita al revertir en ambientes críticos; 291 tests |
+| 2026-12-30 | v2.3.6: pruebas automáticas de la interfaz (`tests/GocDeployManager.UI.Tests`, 23 pruebas sobre la aplicación WPF real); 314 tests |
 
 ## 8. Pendientes y deuda conocida
 
@@ -168,7 +169,7 @@ problema que motivó la decisión de plataforma). Ver [manual-instalacion.md](ma
 - **Licencia/alternativa para PDF** (ver sección 4).
 - ~~Reglas de exclusión editables~~: resuelto en v2.3.0 (ver abajo).
 - **Firma de código** del ejecutable y mecanismo de **actualización automática** (hoy: reinstalar el ZIP nuevo).
-- **Tests de interfaz**: no hay; la verificación visual fue manual.
+- ~~Tests de interfaz~~: resuelto en v2.3.6 (ver abajo); siguen pendientes la firma de código y la actualización automática.
 - Heredados del original (siguen vigentes): (`GitClient`/`MsBuildRunner` ya tienen timeout desde v2.3.0); el fallo parcial con varios sistemas se resolvió en v2.3.0 (ver abajo);
   `FileDeployer` borra en el destino lo que no está en el origen
   (desde v2.3.0 con respaldo previo, ver abajo); los mensajes de error en pantalla muestran solo la primera línea (el detalle queda en el historial).
@@ -316,3 +317,24 @@ problema que motivó la decisión de plataforma). Ver [manual-instalacion.md](ma
 - Ambiente crítico: `InfoBar` permanente, botón rojo con el nombre y `ConfirmarCriticoWindow` también para revertir respaldos
   (`ResumenDespliegue.Verbo`). Antes la reversión solo pedía Sí/No.
 - Sin verificar visualmente (no hay tests de interfaz).
+
+**Pruebas automáticas de la interfaz (v2.3.6)**
+- `tests/GocDeployManager.UI.Tests`: un hilo STA con la `App` real (temas y estilos de WPF UI) y el `Bootstrapper` completo sobre una
+  base LocalDB con el esquema del DBA, carpetas temporales y datos de ejemplo (`EntornoUi`). Las pantallas se muestran en
+  ventanas fuera de pantalla (`Left=-30000`), por lo que **no abren nada visible**, pero requieren una sesión de escritorio.
+- Para poder hacerlo: `Bootstrapper(IConfiguration, rutaBase)` (el constructor sin argumentos delega en él) y
+  `CarpetaDePreferencias` (variable de entorno `GOCDEPLOY_PREFERENCIAS`), de modo que las pruebas nunca leen ni escriben el
+  `%AppData%` real del usuario (comprobado).
+- **Humo**: Despliegue, Historial, Configuración (las seis pestañas), Confirmar crítico, Respaldos, Login y el `ShellWindow` con
+  navegación entre pantallas; fallan si la XAML no carga o si hay un **error de enlace de datos** (`EscuchaDeBindings` sobre
+  `PresentationTraceSources`). Excepción documentada: el aviso transitorio del `ViewportHeight` de las páginas; el alto resultante
+  se verifica en el shell real. Dejan capturas PNG en `artifacts\ui-screenshots`.
+- **Comportamiento** (sobre git, MSBuild y LocalDB reales): aviso y botón de ambiente crítico; Producción sin confirmación, sin
+  ventana de confirmación (falla cerrado) y con confirmación; la ventana de confirmación (nombre del ambiente sin tildes ni
+  mayúsculas, verbo «Revertir»); estado actual por sistema y fallo posterior; despliegue completo desde la pantalla (estados por
+  sistema, progreso, resultado, aviso al terminar, archivos en destino); compilación fallida del segundo sistema; no iniciar dos
+  veces; validaciones; búsqueda y filtros del registro (con las líneas realmente visibles en el `ListBox`); filtro del Historial.
+- Validación de que sirven: se anuló a propósito el aviso de ambiente crítico y la confirmación y 5 pruebas fallaron; se revirtió.
+- **Límites**: no simulan clics de ratón ni teclado reales (se maneja el `ViewModel`, los controles por nombre y los eventos);
+  no verifican el parpadeo de la barra de tareas ni el sonido (se comprueba que se invoca el aviso), ni los temas claro/oscuro
+  (las capturas son del tema oscuro), ni el correo/Teams; no se ha ejecutado en GitHub Actions.

@@ -30,8 +30,10 @@ dotnet build GocDeployManager.slnx
 dotnet test  GocDeployManager.slnx
 ```
 
-Los tests de `Infrastructure` y `EndToEnd` usan **SQL Server LocalDB** (`(localdb)\MSSQLLocalDB`), git y el MSBuild de
-.NET Framework reales; en un equipo sin ellos esos tests no pasan. No hay tests de interfaz.
+Los tests de `Infrastructure`, `EndToEnd` y `UI` usan **SQL Server LocalDB** (`(localdb)\MSSQLLocalDB`), git y el MSBuild de
+.NET Framework reales; en un equipo sin ellos esos tests no pasan (los de `UI` y `EndToEnd` se omiten si faltan git o MSBuild).
+Los tests de `UI` abren la aplicación WPF real en un hilo propio y **necesitan una sesión de escritorio** (no funcionan como
+servicio sin pantalla); dejan capturas PNG de cada pantalla en `artifacts\ui-screenshots`.
 
 ### Integracion continua
 
@@ -81,7 +83,7 @@ src/
   GocDeployManager.Infrastructure/  Git, MSBuild, copia de archivos, repositorios SQL Server
   GocDeployManager.Services/        Logging (NLog), contraseñas (PBKDF2), credenciales (DPAPI)
   GocDeployManager.UI/              WPF UI (Fluent): Login, Shell, Despliegue, Historial, Configuración, Tema
-tests/                              Domain, Application, Infrastructure y EndToEnd (despliegue real con git/MSBuild/LocalDB)
+tests/                              Domain, Application, Infrastructure, EndToEnd (despliegue real) y UI (pantallas WPF reales)
 scripts/                            ci.ps1 (compilar y probar, igual en local que en el servidor de CI)
 sql/                                Esquema de la base (lo ejecuta un DBA)
 installer/                          Scripts de publicación e instalación
