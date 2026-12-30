@@ -151,6 +151,7 @@ problema que motivó la decisión de plataforma). Ver [manual-instalacion.md](ma
 | 2026-12-30 | v2.3.5: estado actual por sistema antes de desplegar, aviso permanente de ambiente crítico y confirmación escrita al revertir en ambientes críticos; 291 tests |
 | 2026-12-30 | v2.3.6: pruebas automáticas de la interfaz (`tests/GocDeployManager.UI.Tests`, 23 pruebas sobre la aplicación WPF real); 314 tests |
 | 2026-12-30 | v2.3.7: 8 temas nuevos (5 oscuros, 3 claros) con menú de temas; 27 pruebas de interfaz, 318 en total |
+| 2026-12-30 | v2.4.0: actualización automática (origen en carpeta de red o URL, SHA-256, instalación sobre la misma carpeta) |
 
 ## 8. Pendientes y deuda conocida
 
@@ -351,3 +352,18 @@ problema que motivó la decisión de plataforma). Ver [manual-instalacion.md](ma
 - 4 pruebas nuevas (`TemasTests`): catálogo, colores aplicados y sin residuos al volver a Claro/Oscuro, persistencia, y todas las
   pantallas con cada tema sin errores de enlace (capturas `tema-*.png`).
 - No verificado: contraste fino de cada pantalla/diálogo con cada tema (solo se revisaron capturas de Despliegue de Océano, Arena y Alto contraste).
+
+**Actualización automática (v2.4.0)**
+- `Infrastructure/Actualizacion/ActualizadorDeAplicacion`: busca `actualizacion.json` en una carpeta o URL, compara versiones como números
+  (2.10.0 > 2.9.0), descarga con progreso, exige y comprueba la huella SHA-256, extrae en una carpeta nueva y valida el paquete
+  (install.ps1, exe, y que `version.txt` coincida con lo anunciado). Rechaza archivos con ruta o que no sean `.zip`.
+- UI: barra «Hay una versión nueva» en la ventana principal (búsqueda en segundo plano al abrir, `Actualizacion:BuscarAlIniciar`),
+  botón *Actualizar ahora* (bloqueado con un despliegue en curso, antes y después de descargar) y tarjeta en Configuración › General.
+  La app lanza `install.ps1` del paquete nuevo con `-Destino` = su carpeta, `-SinAccesos -Reiniciar` y se cierra; el instalador la
+  reabre. Los restos en `%TEMP%\GocDeployManager-actualizacion` se borran en el siguiente inicio.
+- `publish.ps1`: genera `artifacts\actualizacion.json` y, con `-Publicar <carpeta>`, copia ZIP y manifiesto (éste al final). `-Notas`.
+- Verificado de verdad: el actualizador contra el paquete real de 2.4.0; y `install.ps1` instalando 2.3.7 en una carpeta con espacios,
+  actualizándola a 2.4.0 con los argumentos exactos que usa la app (versión cambiada, `appsettings.local.json` conservado, app reabierta,
+  y cierre de la versión abierta). 19 pruebas del actualizador (carpeta y HTTP simulado) y 8 de interfaz.
+- **No verificado**: el clic real en «Actualizar ahora» de punta a punta (la prueba no lo ejecuta porque cerraría el proceso de pruebas); el
+  origen por HTTP contra un servidor real (solo simulado); ni el comportamiento con antivirus/permisos de la red de la empresa.

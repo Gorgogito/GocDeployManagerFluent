@@ -161,8 +161,38 @@ La preferencia de tema del usuario se guarda en `%APPDATA%\GocDeployManager\pref
 
 ## Actualizar
 
+### Manual
+
 Descomprima el ZIP nuevo y ejecute `Instalar.cmd` otra vez. Si la aplicación está abierta, se cierra. Se conservan
 `appsettings.local.json` y la carpeta `Data` (clonados, logs, respaldos).
+
+### Automática (desde 2.4.0)
+
+TI publica cada versión en una carpeta —normalmente un recurso compartido de red— o en una URL `http(s)`, y las
+aplicaciones instaladas avisan solas.
+
+1. Al generar el instalador, publique en el origen:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File installer\publish.ps1 -Notas "Qué cambió" -Publicar \\servidor\goc\actualizaciones
+   ```
+   Se copian el ZIP y `actualizacion.json` (versión, archivo, huella SHA-256, notas); el manifiesto va al final para que nadie vea una
+   versión anunciada sin su paquete. Con una URL, suba esos dos archivos a la misma carpeta web.
+2. En cada equipo, en `appsettings.local.json`:
+   ```json
+   { "Actualizacion": { "Origen": "\\\\servidor\\goc\\actualizaciones", "BuscarAlIniciar": true } }
+   ```
+   Sin `Origen` la función está apagada. Los usuarios necesitan solo lectura en el origen.
+3. Al abrir la aplicación aparece una barra «Hay una versión nueva». **Actualizar ahora** descarga el paquete, comprueba su huella
+   SHA-256, lo extrae, cierra la aplicación, instala sobre la misma carpeta (se conservan `appsettings.local.json` y `Data`) y la
+   vuelve a abrir. *Configuración › General › Actualizaciones* muestra la versión y permite buscar a mano.
+
+Garantías y límites:
+- Nunca se actualiza sola: el usuario pulsa el botón. No se instala con un despliegue en curso.
+- Si el origen no responde, la aplicación sigue normal (solo queda un aviso en el log).
+- Si la huella no coincide, el paquete está incompleto o es de otra versión, no se instala nada y la versión actual queda intacta.
+- La huella protege contra descargas dañadas, **no** contra un origen comprometido: quien pueda escribir en el origen puede
+  publicar código que los equipos ejecutarán. Restrinja la escritura del origen a TI (el paquete no está firmado digitalmente).
+- Una copia compilada en desarrollo (sin `uninstall.ps1` junto al `.exe`) avisa de la versión nueva, pero no se actualiza sola.
 
 ## Desinstalar
 
