@@ -150,6 +150,7 @@ problema que motivó la decisión de plataforma). Ver [manual-instalacion.md](ma
 | 2026-12-30 | v2.3.4: avisos por correo (SMTP) y Teams (webhook) al terminar despliegues y reversiones; `INotificadorDespliegue`; 284 tests |
 | 2026-12-30 | v2.3.5: estado actual por sistema antes de desplegar, aviso permanente de ambiente crítico y confirmación escrita al revertir en ambientes críticos; 291 tests |
 | 2026-12-30 | v2.3.6: pruebas automáticas de la interfaz (`tests/GocDeployManager.UI.Tests`, 23 pruebas sobre la aplicación WPF real); 314 tests |
+| 2026-12-30 | v2.3.7: 8 temas nuevos (5 oscuros, 3 claros) con menú de temas; 27 pruebas de interfaz, 318 en total |
 
 ## 8. Pendientes y deuda conocida
 
@@ -338,3 +339,15 @@ problema que motivó la decisión de plataforma). Ver [manual-instalacion.md](ma
 - **Límites**: no simulan clics de ratón ni teclado reales (se maneja el `ViewModel`, los controles por nombre y los eventos);
   no verifican el parpadeo de la barra de tareas ni el sonido (se comprueba que se invoca el aviso), ni los temas claro/oscuro
   (las capturas son del tema oscuro), ni el correo/Teams; no se ha ejecutado en GitHub Actions.
+
+**Más temas (v2.3.7)**
+- Además de Sistema, Claro y Oscuro (sin cambios; sus ids guardados en `preferencias.json` siguen valiendo), hay 5 temas oscuros
+  (Océano, Bosque, Atardecer, Medianoche, Alto contraste) y 3 claros (Menta, Arena, Lavanda). Se eligen con el botón de tema de la
+  barra de título, que ahora abre un menú agrupado con una muestra de color.
+- `Tema/CatalogoDeTemas.cs` define cada tema (base clara u oscura, color de fondo y de acento); para agregar uno basta una línea.
+  `Tema/PaletaDeFondos.cs` deriva de un solo color de fondo los pinceles de WPF UI (paneles, menús, cajas); las tarjetas y controles
+  son translúcidos y se tiñen solos. Un tema propio desactiva Mica (que dejaría ver el fondo de pantalla); Claro/Oscuro/Sistema lo mantienen.
+- Un id de tema desconocido en las preferencias vuelve a «Sistema». Las ventanas de confirmación y respaldos ahora también siguen el tema.
+- 4 pruebas nuevas (`TemasTests`): catálogo, colores aplicados y sin residuos al volver a Claro/Oscuro, persistencia, y todas las
+  pantallas con cada tema sin errores de enlace (capturas `tema-*.png`).
+- No verificado: contraste fino de cada pantalla/diálogo con cada tema (solo se revisaron capturas de Despliegue de Océano, Arena y Alto contraste).
