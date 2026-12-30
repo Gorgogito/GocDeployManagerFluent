@@ -47,6 +47,10 @@ namespace GocDeployManager.UI
         /// <summary>Si una copia falla, devolver automáticamente los sistemas ya copiados a su estado anterior.</summary>
         public bool RevertirSiFalla { get; }
 
+        /// <summary>Avisar (barra de tareas y sonido) cuando el despliegue termina y la ventana no está al frente.</summary>
+        public bool AvisarAlTerminar { get; }
+        public bool SonidoAlTerminar { get; }
+
         /// <summary>Tiempo máximo de cada comando git / paso de MSBuild; null = sin límite.</summary>
         public TimeSpan? TiempoMaximoGit { get; }
         public TimeSpan? TiempoMaximoMsBuild { get; }
@@ -74,6 +78,8 @@ namespace GocDeployManager.UI
             RespaldosAConservar = int.TryParse(config["Respaldos:Conservar"], out var conservar) && conservar >= 1 ? conservar : 5;
             EspacioMinimoBytes = (int.TryParse(config["Validacion:EspacioMinimoMB"], out var minimoMb) && minimoMb >= 0 ? minimoMb : 500) * 1024L * 1024L;
             RevertirSiFalla = !bool.TryParse(config["Despliegue:RevertirSiFalla"], out var revertir) || revertir;
+            AvisarAlTerminar = !bool.TryParse(config["Notificaciones:AlTerminar"], out var avisar) || avisar;
+            SonidoAlTerminar = !bool.TryParse(config["Notificaciones:Sonido"], out var sonido) || sonido;
             TiempoMaximoGit = LeerMinutos(config["Tiempos:GitMinutos"], 10);
             TiempoMaximoMsBuild = LeerMinutos(config["Tiempos:MsBuildMinutos"], 30);
             var criticos = config.GetSection("AmbientesCriticos").GetChildren().Select(c => c.Value).Where(v => !string.IsNullOrWhiteSpace(v)).ToList();

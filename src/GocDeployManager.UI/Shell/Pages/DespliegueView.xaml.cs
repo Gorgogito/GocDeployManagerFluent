@@ -14,6 +14,7 @@ namespace GocDeployManager.UI.Shell.Pages
             DataContext = _vm;
             _vm.ConfirmarCritico = resumen =>
                 new ConfirmarCriticoWindow(resumen) { Owner = System.Windows.Window.GetWindow(this) }.ShowDialog() == true;
+            _vm.AvisarFin = exito => AvisoDeFin.Avisar(System.Windows.Window.GetWindow(this), exito, bootstrapper.SonidoAlTerminar);
             InitializeComponent();
 
             // Auto-scroll al último mensaje de la salida (el de la vista filtrada, que puede ser otro).

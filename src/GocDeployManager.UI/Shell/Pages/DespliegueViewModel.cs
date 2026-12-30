@@ -107,6 +107,9 @@ namespace GocDeployManager.UI.Shell.Pages
         /// <summary>La vista la asigna: muestra el resumen y devuelve true si el operador confirma.</summary>
         public Func<ResumenDespliegue, bool> ConfirmarCritico { get; set; }
 
+        /// <summary>La vista la asigna: avisa al operador de que terminó (true = con éxito). Solo se llama si está habilitado en la configuración.</summary>
+        public Action<bool> AvisarFin { get; set; }
+
         public string[] Tipos { get; } = { "GOC", "Rama estándar", "Otra rama", "Carpeta local" };
         public ObservableCollection<string> Ramas { get; } = new ObservableCollection<string>();
         public ObservableCollection<Ambiente> Ambientes { get; } = new ObservableCollection<Ambiente>();
@@ -411,6 +414,8 @@ namespace GocDeployManager.UI.Shell.Pages
             Tiempo = _cronometro.Elapsed.ToString(@"hh\:mm\:ss");
             EstaDesplegando = false;
             HayResultado = true;
+            if (_bootstrapper.AvisarAlTerminar)
+                AvisarFin?.Invoke(resultado.IsSuccess);
 
             if (resultado.IsSuccess)
             {
