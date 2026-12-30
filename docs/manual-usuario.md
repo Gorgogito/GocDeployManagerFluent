@@ -60,6 +60,16 @@ Mientras corre:
 Al terminar aparece un aviso de **éxito** o de **error** (con la primera línea del error). El detalle completo queda en
 el [Historial](#5-historial).
 
+**Antes de iniciar**
+
+- Junto a cada sistema se muestra **qué hay hoy** en el ambiente elegido, según el historial (últimos 180 días): el GOC del
+  último despliegue exitoso, la fecha, quién lo hizo, o «Revertido» si el último cambio fue una reversión. Si hubo un intento
+  **posterior fallido** se avisa en ámbar. Es informativo: si el historial no responde, igual puede desplegar.
+- Si el ambiente es **crítico** (p. ej. Producción) aparece un aviso permanente encima del formulario y el botón cambia a
+  rojo con el nombre del ambiente («Iniciar despliegue en PRODUCCIÓN»). Al iniciar se pide escribir el nombre del ambiente.
+  Lo mismo aplica a **revertir** un respaldo desde Historial › Respaldos y reversión: en un ambiente crítico se pide escribir
+  el nombre del ambiente en lugar del simple Sí/No.
+
 **Seguir el despliegue**
 
 - Bajo la barra de progreso hay un indicador por sistema: *Pendiente → Validando → Clonando → Compilando → Listo para

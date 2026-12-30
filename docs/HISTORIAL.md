@@ -148,6 +148,7 @@ problema que motivó la decisión de plataforma). Ver [manual-instalacion.md](ma
 | 2026-12-30 | v2.3.2: aviso al terminar el despliegue (barra de tareas y sonido, `AvisoDeFin`) |
 | 2026-12-30 | v2.3.3: copia diferencial (`FileDeployer`, `ResultadoArchivo`) y selector de carpeta en Ambientes; 248 tests |
 | 2026-12-30 | v2.3.4: avisos por correo (SMTP) y Teams (webhook) al terminar despliegues y reversiones; `INotificadorDespliegue`; 284 tests |
+| 2026-12-30 | v2.3.5: estado actual por sistema antes de desplegar, aviso permanente de ambiente crítico y confirmación escrita al revertir en ambientes críticos; 291 tests |
 
 ## 8. Pendientes y deuda conocida
 
@@ -305,3 +306,13 @@ problema que motivó la decisión de plataforma). Ver [manual-instalacion.md](ma
   Windows); no hay reintentos si el servidor falla; no hay avisos por despliegue «iniciado» ni por ambiente ocupado; Teams se
   probó contra un manejador HTTP falso, **no contra un webhook real**; el correo contra un servidor SMTP falso real pero **sin
   TLS ni autenticación reales**.
+
+**Estado actual por sistema y aviso de ambiente crítico (v2.3.5)**
+- `CalculadorEstadoActual` / `HistorialQueryService.EstadoActual`: por sistema de un ambiente, el último despliegue o reversión
+  exitoso y si hubo un intento fallido posterior (historial de 180 días; sin tabla nueva). La pantalla de Despliegue lo muestra bajo cada
+  sistema y lo refresca al elegir ambiente y al terminar un despliegue; la consulta va fuera del hilo de la interfaz y se
+  descarta si cambió el ambiente. Si falla, se muestra «No se pudo consultar el historial» y no bloquea nada.
+- Límite: refleja lo que **registró la aplicación**, no lo que hay realmente en la carpeta (un cambio manual en el destino no se ve).
+- Ambiente crítico: `InfoBar` permanente, botón rojo con el nombre y `ConfirmarCriticoWindow` también para revertir respaldos
+  (`ResumenDespliegue.Verbo`). Antes la reversión solo pedía Sí/No.
+- Sin verificar visualmente (no hay tests de interfaz).
