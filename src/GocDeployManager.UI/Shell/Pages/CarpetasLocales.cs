@@ -11,9 +11,7 @@ namespace GocDeployManager.UI.Shell.Pages
     /// </summary>
     internal static class CarpetasLocales
     {
-        private static readonly string Ruta = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "GocDeployManager", "carpetas-locales.json");
+        private static readonly string Ruta = Path.Combine(CarpetaDePreferencias.Ruta, "carpetas-locales.json");
 
         public static Dictionary<string, string> Leer()
         {

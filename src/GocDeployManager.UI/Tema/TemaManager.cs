@@ -26,9 +26,7 @@ namespace GocDeployManager.UI.Tema
             public string Tema { get; set; } = nameof(ModoTema.Sistema);
         }
 
-        private static readonly string RutaPreferencias = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "GocDeployManager", "preferencias.json");
+        private static readonly string RutaPreferencias = Path.Combine(CarpetaDePreferencias.Ruta, "preferencias.json");
 
         private static readonly List<Window> Ventanas = new List<Window>();
 

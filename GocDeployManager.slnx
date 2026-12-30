@@ -11,6 +11,7 @@
     <Project Path="tests/GocDeployManager.Application.Tests/GocDeployManager.Application.Tests.csproj" />
     <Project Path="tests/GocDeployManager.Domain.Tests/GocDeployManager.Domain.Tests.csproj" />
     <Project Path="tests/GocDeployManager.EndToEnd.Tests/GocDeployManager.EndToEnd.Tests.csproj" />
+    <Project Path="tests/GocDeployManager.UI.Tests/GocDeployManager.UI.Tests.csproj" />
     <Project Path="tests/GocDeployManager.Infrastructure.Tests/GocDeployManager.Infrastructure.Tests.csproj" />
   </Folder>
 </Solution>

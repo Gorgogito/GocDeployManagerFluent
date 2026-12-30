@@ -84,13 +84,20 @@ namespace GocDeployManager.UI
         public string CadenaConexionEnmascarada { get; }
 
         public Bootstrapper()
+            : this(CargarConfiguracion(AppContext.BaseDirectory), AppContext.BaseDirectory)
         {
-            var rutaBase = AppContext.BaseDirectory;
-            var config = new ConfigurationBuilder()
+        }
+
+        private static IConfiguration CargarConfiguracion(string rutaBase) =>
+            new ConfigurationBuilder()
                 .SetBasePath(rutaBase)
                 .AddJsonFile("appsettings.json", optional: false)
                 .AddJsonFile("appsettings.local.json", optional: true)
                 .Build();
+
+        /// <summary>Arma la aplicación con una configuración dada (las pruebas de la interfaz usan una base y carpetas de prueba).</summary>
+        public Bootstrapper(IConfiguration config, string rutaBase)
+        {
 
             RutaClonado = ResolverRuta(rutaBase, config["Rutas:Clonado"], @".\Data\Clonado");
             RutaTemporales = ResolverRuta(rutaBase, config["Rutas:Temporales"], @".\Data\Temp");

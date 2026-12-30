@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>GocDeployManager.UI.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="4.2.2" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="6.0.1" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\GocDeployManager.UI\GocDeployManager.UI.csproj" />
+  </ItemGroup>
+
+  <!-- Mismos ayudantes (LocalDB real con el esquema del DBA, carpeta temporal, repositorio git de prueba) que las otras pruebas. -->
+  <ItemGroup>
+    <Compile Include="..\GocDeployManager.Infrastructure.Tests\BaseDeDatosSqlServerDePrueba.cs" Link="Compartido\BaseDeDatosSqlServerDePrueba.cs" />
+    <Compile Include="..\GocDeployManager.Infrastructure.Tests\CarpetaTemporalDePrueba.cs" Link="Compartido\CarpetaTemporalDePrueba.cs" />
+    <Compile Include="..\GocDeployManager.EndToEnd.Tests\RepositorioGitDePrueba.cs" Link="Compartido\RepositorioGitDePrueba.cs" />
+  </ItemGroup>
+
+</Project>
