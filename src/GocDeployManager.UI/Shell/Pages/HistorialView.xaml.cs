@@ -34,11 +34,13 @@ namespace GocDeployManager.UI.Shell.Pages
         }
 
         private readonly Bootstrapper _bootstrapper;
+        private readonly SesionUsuario _sesion;
         private List<Despliegue> _resultados = new List<Despliegue>();
 
         public HistorialView(Bootstrapper bootstrapper, SesionUsuario sesion)
         {
             _bootstrapper = bootstrapper;
+            _sesion = sesion;
             InitializeComponent();
             // Al entrar a la pantalla se refrescan opciones y resultados (hay despliegues y configuración nuevos).
             Loaded += (s, e) => { CargarOpciones(); Buscar(); };
@@ -111,6 +113,15 @@ namespace GocDeployManager.UI.Shell.Pages
         }
 
         private void Buscar_Click(object sender, RoutedEventArgs e) => Buscar();
+
+        private void Respaldos_Click(object sender, RoutedEventArgs e)
+        {
+            // Si hay un despliegue seleccionado, la ventana abre filtrada por su ambiente (y sistema, si fue uno solo).
+            var elegido = (grid.SelectedItem as Fila)?.Entidad;
+            var sistema = elegido != null && elegido.Sistemas.Count == 1 ? elegido.Sistemas[0] : null;
+            new RespaldosWindow(_bootstrapper, _sesion, elegido?.Ambiente, sistema) { Owner = Window.GetWindow(this) }.ShowDialog();
+            Buscar(); // una reversión queda registrada en el historial
+        }
 
         private void Filtro_KeyDown(object sender, KeyEventArgs e)
         {

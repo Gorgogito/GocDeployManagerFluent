@@ -22,6 +22,7 @@ namespace GocDeployManager.Domain.Entities
         public string Rama { get; }
         public string CarpetaTrabajo { get; }
         public bool EsGoc { get; }
+        public bool EsCarpetaLocal { get; private set; }
 
         private ReferenciaDespliegue(string etiqueta, string rama, string carpetaTrabajo, bool esGoc)
         {
@@ -36,6 +37,13 @@ namespace GocDeployManager.Domain.Entities
             Guard.ContraNulo(goc, nameof(goc));
             return new ReferenciaDespliegue(goc.Numero, goc.RamaBitbucket, goc.Numero, esGoc: true);
         }
+
+        /// <summary>
+        /// Código que está en una carpeta del equipo (con cambios aún no subidos al
+        /// repositorio): se compila y copia directamente, sin pasar por git.
+        /// </summary>
+        public static ReferenciaDespliegue DesdeCarpetaLocal() =>
+            new ReferenciaDespliegue("Carpeta local", "(carpeta local)", "local", esGoc: false) { EsCarpetaLocal = true };
 
         /// <summary>
         /// Rama literal (estándar o escrita a mano). Se valida contra las

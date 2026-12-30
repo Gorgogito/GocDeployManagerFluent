@@ -21,6 +21,11 @@ namespace GocDeployManager.Application.Deploy
         public string ContrasenaBitbucket { get; }
         public string RutaClonadoBase { get; }
 
+        /// <summary>Carpeta de trabajo por código de sistema; null si el código se obtiene de git.</summary>
+        public IReadOnlyDictionary<string, string> CarpetasLocales { get; }
+
+        public bool EsCarpetaLocal => CarpetasLocales != null;
+
         public SolicitudDespliegue(
             ReferenciaDespliegue referencia,
             Ambiente ambiente,
@@ -46,6 +51,37 @@ namespace GocDeployManager.Application.Deploy
             UsuarioBitbucket = Guard.ContraNuloOVacio(usuarioBitbucket, nameof(usuarioBitbucket));
             ContrasenaBitbucket = Guard.ContraNuloOVacio(contrasenaBitbucket, nameof(contrasenaBitbucket));
             RutaClonadoBase = Guard.ContraNuloOVacio(rutaClonadoBase, nameof(rutaClonadoBase));
+        }
+
+        /// <summary>
+        /// Despliegue desde carpetas del equipo: cada sistema tiene su propio repositorio,
+        /// así que cada uno indica su carpeta. No requiere credenciales de Bitbucket.
+        /// </summary>
+        public SolicitudDespliegue(
+            Ambiente ambiente,
+            IEnumerable<Sistema> sistemas,
+            IReadOnlyDictionary<string, string> carpetasLocales,
+            string usuarioAplicacion,
+            string usuarioWindows,
+            string equipo)
+        {
+            Referencia = ReferenciaDespliegue.DesdeCarpetaLocal();
+            Ambiente = Guard.ContraNulo(ambiente, nameof(ambiente));
+
+            var listaSistemas = Guard.ContraNulo(sistemas, nameof(sistemas)).ToList();
+            if (listaSistemas.Count == 0)
+                throw new System.ArgumentException("Debe seleccionarse al menos un sistema.", nameof(sistemas));
+
+            Guard.ContraNulo(carpetasLocales, nameof(carpetasLocales));
+            // "Copiar como ruta de acceso" del Explorador agrega comillas.
+            CarpetasLocales = listaSistemas.ToDictionary(
+                s => s.Codigo,
+                s => carpetasLocales.TryGetValue(s.Codigo, out var ruta) ? (ruta ?? string.Empty).Trim().Trim('"').Trim() : string.Empty);
+
+            Sistemas = listaSistemas.AsReadOnly();
+            UsuarioAplicacion = Guard.ContraNuloOVacio(usuarioAplicacion, nameof(usuarioAplicacion));
+            UsuarioWindows = Guard.ContraNuloOVacio(usuarioWindows, nameof(usuarioWindows));
+            Equipo = Guard.ContraNuloOVacio(equipo, nameof(equipo));
         }
     }
 }

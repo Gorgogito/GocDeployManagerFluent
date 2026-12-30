@@ -12,6 +12,8 @@ namespace GocDeployManager.UI.Shell.Pages
         {
             _vm = new DespliegueViewModel(bootstrapper, sesion);
             DataContext = _vm;
+            _vm.ConfirmarCritico = resumen =>
+                new ConfirmarCriticoWindow(resumen) { Owner = System.Windows.Window.GetWindow(this) }.ShowDialog() == true;
             InitializeComponent();
 
             // Auto-scroll al último mensaje de la salida.
@@ -23,6 +25,42 @@ namespace GocDeployManager.UI.Shell.Pages
 
             // Al volver a la pantalla, refresca ambientes/ramas (pudieron cambiar en Configuración).
             Loaded += (s, e) => _vm.Recargar();
+
+            contenido.LayoutUpdated += (s, e) => AjustarAlto();
+
+            // Al iniciar, deja a la vista el progreso y la salida.
+            _vm.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(DespliegueViewModel.EstaDesplegando) && _vm.EstaDesplegando)
+                    desplazamiento.ScrollToEnd();
+            };
+        }
+
+        private const double AltoMinimoSalida = 200;
+
+        // El contenido ocupa el área visible; solo la supera si la salida quedaría demasiado baja.
+        private void AjustarAlto()
+        {
+            var filas = contenido.RowDefinitions;
+            var fijo = 0.0;
+            for (var i = 0; i < filas.Count - 1; i++)
+                fijo += filas[i].ActualHeight;
+
+            var alto = System.Math.Max(desplazamiento.ActualHeight, fijo + AltoMinimoSalida);
+            if (alto > 0 && !(System.Math.Abs(contenido.Height - alto) < 0.5))
+                contenido.Height = alto;
+        }
+
+        private void Examinar_Click(object sender, System.Windows.RoutedEventArgs e)
+        {
+            if ((sender as System.Windows.FrameworkElement)?.DataContext is not SistemaSeleccion sistema) return;
+
+            var dialogo = new Microsoft.Win32.OpenFolderDialog { Title = $"Carpeta del proyecto de {sistema.Nombre}" };
+            if (System.IO.Directory.Exists(sistema.CarpetaLocal))
+                dialogo.InitialDirectory = sistema.CarpetaLocal;
+
+            if (dialogo.ShowDialog(System.Windows.Window.GetWindow(this)) == true)
+                sistema.CarpetaLocal = dialogo.FolderName;
         }
     }
 }

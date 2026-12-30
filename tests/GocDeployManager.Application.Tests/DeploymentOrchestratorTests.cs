@@ -20,6 +20,7 @@ namespace GocDeployManager.Application.Tests
         private Mock<IExclusionRulesRepository> _exclusionRules;
         private Mock<IDeployHistoryRepository> _historial;
         private Mock<IAppLogger> _logger;
+        private Mock<IRespaldoStore> _respaldos;
         private DeploymentOrchestrator _orquestador;
 
         private readonly Sistema _sit = new Sistema("SIT", "SIT");
@@ -36,9 +37,13 @@ namespace GocDeployManager.Application.Tests
             _exclusionRules = new Mock<IExclusionRulesRepository>();
             _historial = new Mock<IDeployHistoryRepository>();
             _logger = new Mock<IAppLogger>();
+            _respaldos = new Mock<IRespaldoStore>();
+            // Por defecto el destino no tiene contenido previo.
+            _respaldos.Setup(r => r.Crear(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                .Returns(Result.Ok<Respaldo>(null));
 
             _orquestador = new DeploymentOrchestrator(
-                _git.Object, _msbuild.Object, _deployer.Object, _sistemas.Object, _exclusionRules.Object, _historial.Object, _logger.Object);
+                _git.Object, _msbuild.Object, _deployer.Object, _sistemas.Object, _exclusionRules.Object, _historial.Object, _respaldos.Object, Bloqueos.Libre().Object, Entornos.Correcto().Object, _logger.Object);
 
             var secuencia = new SecuenciaDeBuild(_sit, new[]
             {
@@ -104,13 +109,15 @@ namespace GocDeployManager.Application.Tests
             Assert.That(resultado.IsSuccess, Is.True);
 
             var resumen = mensajes.Where(m => m.EsResumen).Select(m => m.Texto).ToList();
-            Assert.That(resumen, Has.Count.EqualTo(6));
-            Assert.That(resumen[0], Is.EqualTo("[SIT] Resolviendo configuración..."));
-            Assert.That(resumen[1], Is.EqualTo("[SIT] Clonando/actualizando repositorio..."));
-            Assert.That(resumen[2], Is.EqualTo("[SIT] Compilando Sit.BusinessEntities..."));
-            Assert.That(resumen[3], Is.EqualTo("[SIT] Compilando SITSolution..."));
-            Assert.That(resumen[4], Is.EqualTo("[SIT] Preparando archivos..."));
-            Assert.That(resumen[5], Does.StartWith("Despliegue finalizado correctamente."));
+            Assert.That(resumen, Has.Count.EqualTo(8));
+            Assert.That(resumen[0], Does.StartWith("Verificando el entorno"));
+            Assert.That(resumen[1], Is.EqualTo("[SIT] Resolviendo configuración..."));
+            Assert.That(resumen[2], Is.EqualTo("[SIT] Clonando/actualizando repositorio..."));
+            Assert.That(resumen[3], Is.EqualTo("[SIT] Compilando Sit.BusinessEntities..."));
+            Assert.That(resumen[4], Is.EqualTo("[SIT] Compilando SITSolution..."));
+            Assert.That(resumen[5], Is.EqualTo("[SIT] Preparando archivos..."));
+            Assert.That(resumen[6], Does.StartWith("[SIT] Respaldando el contenido actual de"));
+            Assert.That(resumen[7], Does.StartWith("Despliegue finalizado correctamente."));
 
             // Ninguno de los separadores de etapa ni las confirmaciones
             // intermedias deben colarse como resumen.

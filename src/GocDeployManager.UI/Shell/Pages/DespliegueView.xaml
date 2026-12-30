@@ -2,6 +2,7 @@
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:local="clr-namespace:GocDeployManager.UI.Shell.Pages"
       Title="Despliegue"
       ScrollViewer.VerticalScrollBarVisibility="Disabled"
       Foreground="{DynamicResource TextFillColorPrimaryBrush}">
@@ -11,7 +12,9 @@
 
     <!-- Alto acotado al área visible: el NavigationView mide la página con alto infinito. -->
     <Border Padding="32,16,32,24" Height="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType={x:Type ScrollViewer}}}">
-    <Grid>
+    <!-- Si la configuración no deja sitio a la salida (carpetas locales), la página se desplaza. -->
+    <ScrollViewer x:Name="desplazamiento" VerticalScrollBarVisibility="Auto">
+    <Grid x:Name="contenido">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -49,6 +52,9 @@
                         <ComboBox ItemsSource="{Binding Ramas}" SelectedItem="{Binding RamaSeleccionada}"
                                   HorizontalAlignment="Stretch"
                                   Visibility="{Binding UsaListaRamas, Converter={StaticResource BoolAVisibilidad}}" />
+                        <TextBlock Text="Indica abajo la carpeta de cada sistema." Margin="0,6,0,0" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   Visibility="{Binding UsaCarpetaLocal, Converter={StaticResource BoolAVisibilidad}}" />
                     </StackPanel>
 
                     <StackPanel Grid.Column="2">
@@ -80,6 +86,38 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
+                <!-- Carpetas locales: una por sistema marcado (cada uno tiene su repositorio). -->
+                <StackPanel Visibility="{Binding UsaCarpetaLocal, Converter={StaticResource BoolAVisibilidad}}">
+                    <TextBlock Margin="0,14,0,6" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                               Text="Se desplegará código que puede no estar en el repositorio. Elige la carpeta raíz del proyecto de cada sistema; se compilará allí mismo." />
+                    <ItemsControl ItemsSource="{Binding Sistemas}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.Style>
+                                        <Style TargetType="Grid">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Seleccionado}" Value="False">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Grid.Style>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="170" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding Nombre}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,16,0" />
+                                    <ui:TextBox Grid.Column="1" Text="{Binding CarpetaLocal, UpdateSourceTrigger=PropertyChanged}"
+                                                PlaceholderText="C:\Proyectos\mi-repositorio" />
+                                    <ui:Button Grid.Column="2" Content="Examinar..." Margin="8,0,0,0" Click="Examinar_Click" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
                 <ui:InfoBar Severity="Error" IsClosable="False" Margin="0,16,0,0"
                             Message="{Binding MensajeError}" IsOpen="{Binding HayError, Mode=OneWay}" />
 
@@ -104,7 +142,77 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding EtapaTexto}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <!-- El ícono va al inicio; el texto usa el resto del ancho y baja de línea si no cabe. -->
+                <Grid Grid.Row="0" Grid.Column="0" Margin="0,0,16,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Un ícono según el estado: listo, en curso, éxito o error. -->
+                    <Grid Width="20" Margin="0,0,8,0" VerticalAlignment="Center">
+                        <Grid.Resources>
+                            <Style x:Key="IconoEstado" TargetType="TextBlock">
+                                <Setter Property="FontFamily" Value="Segoe UI Symbol" />
+                                <Setter Property="FontSize" Value="16" />
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </Style>
+                        </Grid.Resources>
+                        <TextBlock Text="&#x2728;" Foreground="#F2B01E">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource IconoEstado}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Estado}" Value="{x:Static local:EstadoEtapa.Listo}">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <local:Destello>
+                            <local:Destello.Style>
+                                <Style TargetType="local:Destello">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Estado}" Value="{x:Static local:EstadoEtapa.EnCurso}">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </local:Destello.Style>
+                        </local:Destello>
+                        <Border Width="17" Height="17" CornerRadius="3" Background="#2E9E44">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Estado}" Value="{x:Static local:EstadoEtapa.Exitoso}">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="&#x2714;" Foreground="White" FontFamily="Segoe UI Symbol" FontSize="12"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <Border Width="17" Height="17" CornerRadius="3" Background="#D13438">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Estado}" Value="{x:Static local:EstadoEtapa.Fallido}">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="&#x2716;" Foreground="White" FontFamily="Segoe UI Symbol" FontSize="12"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </Grid>
+
+                    <TextBlock Grid.Column="1" Text="{Binding EtapaTexto}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </Grid>
                 <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal">
                     <TextBlock Text="{Binding Progreso, StringFormat={}{0:0}%}"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,16,0" />
@@ -156,5 +264,6 @@
             </ListBox>
         </Border>
     </Grid>
+    </ScrollViewer>
     </Border>
 </Page>

@@ -156,6 +156,7 @@
             <TextBlock x:Name="lblEstado" VerticalAlignment="Center"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <ui:Button Content="Respaldos y reversión" Icon="{ui:SymbolIcon ArrowUndo24}" Click="Respaldos_Click" Margin="0,0,16,0" />
                 <ui:Button Content="Exportar a Excel" Icon="{ui:SymbolIcon Table24}" Click="ExportarExcel_Click" Margin="0,0,8,0" />
                 <ui:Button Content="Exportar a PDF" Icon="{ui:SymbolIcon DocumentPdf24}" Click="ExportarPdf_Click" />
             </StackPanel>

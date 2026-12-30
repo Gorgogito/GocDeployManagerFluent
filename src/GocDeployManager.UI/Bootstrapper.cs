@@ -1,17 +1,19 @@
 using System;
 using System.IO;
+using System.Linq;
 using GocDeployManager.Application.Ambientes;
 using GocDeployManager.Application.Auth;
 using GocDeployManager.Application.Deploy;
+using GocDeployManager.Application.Exclusiones;
 using GocDeployManager.Application.Historial;
 using GocDeployManager.Application.Ramas;
+using GocDeployManager.Application.Respaldos;
 using GocDeployManager.Application.Sistemas;
 using GocDeployManager.Application.Usuarios;
 using GocDeployManager.Domain.Abstractions;
 using GocDeployManager.Infrastructure.Build;
 using GocDeployManager.Infrastructure.Deploy;
 using GocDeployManager.Infrastructure.Git;
-using GocDeployManager.Infrastructure.Json;
 using GocDeployManager.Infrastructure.SqlServer;
 using GocDeployManager.Services;
 using Microsoft.Extensions.Configuration;
@@ -31,10 +33,23 @@ namespace GocDeployManager.UI
         public SistemaManagementService Sistemas { get; }
         public HistorialQueryService Historial { get; }
         public RamaManagementService Ramas { get; }
+        public RespaldoService Respaldos { get; }
+        public ReglasExclusionService Exclusiones { get; }
+        public AmbientesCriticos AmbientesCriticos { get; }
         public DeploymentOrchestrator Orquestador { get; }
         public IAppLogger Logger { get; }
 
         public string RutaClonado { get; }
+        public string RutaRespaldos { get; }
+        public int RespaldosAConservar { get; }
+        public long EspacioMinimoBytes { get; }
+
+        /// <summary>Si una copia falla, devolver automáticamente los sistemas ya copiados a su estado anterior.</summary>
+        public bool RevertirSiFalla { get; }
+
+        /// <summary>Tiempo máximo de cada comando git / paso de MSBuild; null = sin límite.</summary>
+        public TimeSpan? TiempoMaximoGit { get; }
+        public TimeSpan? TiempoMaximoMsBuild { get; }
         public string RutaTemporales { get; }
         public string RutaLogs { get; }
         public string RutaConfiguracion { get; }
@@ -55,6 +70,14 @@ namespace GocDeployManager.UI
 
             RutaClonado = ResolverRuta(rutaBase, config["Rutas:Clonado"], @".\Data\Clonado");
             RutaTemporales = ResolverRuta(rutaBase, config["Rutas:Temporales"], @".\Data\Temp");
+            RutaRespaldos = ResolverRuta(rutaBase, config["Rutas:Respaldos"], @".\Data\Respaldos");
+            RespaldosAConservar = int.TryParse(config["Respaldos:Conservar"], out var conservar) && conservar >= 1 ? conservar : 5;
+            EspacioMinimoBytes = (int.TryParse(config["Validacion:EspacioMinimoMB"], out var minimoMb) && minimoMb >= 0 ? minimoMb : 500) * 1024L * 1024L;
+            RevertirSiFalla = !bool.TryParse(config["Despliegue:RevertirSiFalla"], out var revertir) || revertir;
+            TiempoMaximoGit = LeerMinutos(config["Tiempos:GitMinutos"], 10);
+            TiempoMaximoMsBuild = LeerMinutos(config["Tiempos:MsBuildMinutos"], 30);
+            var criticos = config.GetSection("AmbientesCriticos").GetChildren().Select(c => c.Value).Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
+            AmbientesCriticos = new AmbientesCriticos(criticos.Count > 0 ? criticos : AmbientesCriticos.PorDefecto.ToList());
             RutaLogs = ResolverRuta(rutaBase, config["Rutas:Logs"], @".\Data\Logs");
             RutaConfiguracion = ResolverRuta(rutaBase, config["Rutas:Configuracion"], @".\Data\Config");
 
@@ -69,6 +92,7 @@ namespace GocDeployManager.UI
 
             Directory.CreateDirectory(RutaClonado);
             Directory.CreateDirectory(RutaTemporales);
+            Directory.CreateDirectory(RutaRespaldos);
             Directory.CreateDirectory(RutaLogs);
             Directory.CreateDirectory(RutaConfiguracion);
 
@@ -77,13 +101,17 @@ namespace GocDeployManager.UI
             var ambienteRepo = new SqlServerAmbienteRepository(cadena);
             var sistemaRepo = new SqlServerSistemaRepository(cadena);
             var ramaRepo = new SqlServerRamaRepository(cadena);
-            var exclusionRepo = new JsonExclusionRulesRepository(Path.Combine(RutaConfiguracion, "ExclusionRules.json"));
+            // ExclusionRules.json (por equipo) es el formato anterior: solo siembra la tabla compartida la primera vez.
+            var exclusionRepo = new SqlServerExclusionRulesRepository(cadena, Path.Combine(RutaConfiguracion, "ExclusionRules.json"));
 
             var hasher = new Pbkdf2PasswordHasher();
             var protector = new DpapiCredentialProtector();
-            var git = new GitClient(rutaGitExe, RutaTemporales);
-            var msbuild = new MsBuildRunner(rutaMsBuildExe);
+            var git = new GitClient(rutaGitExe, RutaTemporales, TiempoMaximoGit);
+            var msbuild = new MsBuildRunner(rutaMsBuildExe, TiempoMaximoMsBuild);
             var deployer = new FileDeployer();
+            var respaldoStore = new ZipRespaldoStore(RutaRespaldos);
+            var bloqueo = new SqlServerBloqueoDespliegue(cadena);
+            var verificador = new VerificadorEntorno(rutaGitExe, rutaMsBuildExe);
             Logger = new NLogAppLogger(RutaLogs);
 
             Autenticacion = new AuthenticationService(appUserRepo, hasher, protector, Logger);
@@ -92,7 +120,16 @@ namespace GocDeployManager.UI
             Sistemas = new SistemaManagementService(sistemaRepo);
             Historial = new HistorialQueryService(historialRepo);
             Ramas = new RamaManagementService(ramaRepo);
-            Orquestador = new DeploymentOrchestrator(git, msbuild, deployer, sistemaRepo, exclusionRepo, historialRepo, Logger);
+            Orquestador = new DeploymentOrchestrator(git, msbuild, deployer, sistemaRepo, exclusionRepo, historialRepo, respaldoStore, bloqueo, verificador, Logger, RespaldosAConservar, EspacioMinimoBytes, RevertirSiFalla, RutaTemporales);
+            Respaldos = new RespaldoService(respaldoStore, deployer, exclusionRepo, historialRepo, bloqueo, Logger, RutaTemporales);
+            Exclusiones = new ReglasExclusionService(exclusionRepo, Logger);
+        }
+
+        // Minutos en la configuración; 0 o negativo = sin límite; vacío o inválido = el valor por defecto.
+        private static TimeSpan? LeerMinutos(string valor, int porDefecto)
+        {
+            if (!int.TryParse(valor, out var minutos)) minutos = porDefecto;
+            return minutos > 0 ? TimeSpan.FromMinutes(minutos) : (TimeSpan?)null;
         }
 
         private static string ResolverRuta(string rutaBase, string valor, string porDefecto)

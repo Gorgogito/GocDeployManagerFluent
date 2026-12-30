@@ -1,7 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.Text;
+using GocDeployManager.Infrastructure.Deploy;
 using GocDeployManager.Common;
 using GocDeployManager.Domain.Abstractions;
 using GocDeployManager.Domain.Entities;
@@ -15,10 +15,12 @@ namespace GocDeployManager.Infrastructure.Build
     public sealed class MsBuildRunner : IMsBuildRunner
     {
         private readonly string _rutaMsBuildExe;
+        private readonly TimeSpan? _tiempoMaximo;
 
-        public MsBuildRunner(string rutaMsBuildExe)
+        public MsBuildRunner(string rutaMsBuildExe, TimeSpan? tiempoMaximo = null)
         {
             _rutaMsBuildExe = Guard.ContraNuloOVacio(rutaMsBuildExe, nameof(rutaMsBuildExe));
+            _tiempoMaximo = tiempoMaximo;
         }
 
         public Result<string> EjecutarPaso(PasoDeBuild paso, string rutaBase, Action<string> onLineaSalida = null)
@@ -47,31 +49,14 @@ namespace GocDeployManager.Infrastructure.Build
                     CreateNoWindow = true,
                 };
 
-                using (var proceso = new Process { StartInfo = infoProceso })
-                {
-                    var salida = new StringBuilder();
-                    DataReceivedEventHandler alRecibirLinea = (s, e) =>
-                    {
-                        if (e.Data == null)
-                            return;
+                var ejecucion = EjecutorDeProcesos.Ejecutar(infoProceso, onLineaSalida, _tiempoMaximo);
 
-                        salida.AppendLine(e.Data);
-                        onLineaSalida?.Invoke(e.Data);
-                    };
-                    proceso.OutputDataReceived += alRecibirLinea;
-                    proceso.ErrorDataReceived += alRecibirLinea;
+                if (ejecucion.ExcedioTiempo)
+                    return Result.Fail<string>($"MSBuild superó el tiempo máximo de {EjecutorDeProcesos.Describir(_tiempoMaximo.Value)} en '{paso.CarpetaProyecto}' y se canceló.{Environment.NewLine}{ejecucion.Salida}");
 
-                    proceso.Start();
-                    proceso.BeginOutputReadLine();
-                    proceso.BeginErrorReadLine();
-                    proceso.WaitForExit();
-
-                    var textoSalida = salida.ToString();
-
-                    return proceso.ExitCode == 0
-                        ? Result.Ok(textoSalida)
-                        : Result.Fail<string>($"MSBuild terminó con código {proceso.ExitCode} en '{paso.CarpetaProyecto}'.{Environment.NewLine}{textoSalida}");
-                }
+                return ejecucion.ExitCode == 0
+                    ? Result.Ok(ejecucion.Salida)
+                    : Result.Fail<string>($"MSBuild terminó con código {ejecucion.ExitCode} en '{paso.CarpetaProyecto}'.{Environment.NewLine}{ejecucion.Salida}");
             }
             catch (Exception ex)
             {

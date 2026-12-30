@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Linq;
@@ -34,6 +35,16 @@ namespace GocDeployManager.UI.Shell.Pages
         public string Nombre => Sistema.Nombre;
 
         [ObservableProperty] private bool _seleccionado = true;
+        [ObservableProperty] private string _carpetaLocal = string.Empty;
+    }
+
+    /// <summary>Qué ícono acompaña al texto sobre la barra de progreso.</summary>
+    public enum EstadoEtapa
+    {
+        Listo,
+        EnCurso,
+        Exitoso,
+        Fallido,
     }
 
     public sealed partial class DespliegueViewModel : ObservableObject
@@ -41,6 +52,7 @@ namespace GocDeployManager.UI.Shell.Pages
         private const int TipoGoc = 0;
         private const int TipoRamaEstandar = 1;
         private const int TipoOtraRama = 2;
+        private const int TipoCarpetaLocal = 3;
 
         // Colores tomados del tema vigente al emitir cada mensaje (claro/oscuro); el respaldo solo
         // se usa si el recurso no existe.
@@ -60,6 +72,7 @@ namespace GocDeployManager.UI.Shell.Pages
         private readonly SesionUsuario _sesion;
         private readonly Stopwatch _cronometro = new Stopwatch();
         private readonly DispatcherTimer _reloj;
+        private readonly Dictionary<string, string> _carpetas = CarpetasLocales.Leer();
         private int _totalEtapas;
         private int _etapaActual;
 
@@ -72,13 +85,17 @@ namespace GocDeployManager.UI.Shell.Pages
             Recargar();
         }
 
-        public string[] Tipos { get; } = { "GOC", "Rama estándar", "Otra rama" };
+        /// <summary>La vista la asigna: muestra el resumen y devuelve true si el operador confirma.</summary>
+        public Func<ResumenDespliegue, bool> ConfirmarCritico { get; set; }
+
+        public string[] Tipos { get; } = { "GOC", "Rama estándar", "Otra rama", "Carpeta local" };
         public ObservableCollection<string> Ramas { get; } = new ObservableCollection<string>();
         public ObservableCollection<Ambiente> Ambientes { get; } = new ObservableCollection<Ambiente>();
         public ObservableCollection<SistemaSeleccion> Sistemas { get; } = new ObservableCollection<SistemaSeleccion>();
         public ObservableCollection<LogItem> Log { get; } = new ObservableCollection<LogItem>();
 
-        public bool UsaTexto => TipoIndex != TipoRamaEstandar;
+        public bool UsaTexto => TipoIndex == TipoGoc || TipoIndex == TipoOtraRama;
+        public bool UsaCarpetaLocal => TipoIndex == TipoCarpetaLocal;
         public bool UsaListaRamas => TipoIndex == TipoRamaEstandar;
         public string Sugerencia => TipoIndex == TipoOtraRama ? "feature/mi-rama" : "GOC-00000";
         public bool PuedeDesplegarUsuario => _sesion.Usuario.PuedeDesplegar;
@@ -87,7 +104,7 @@ namespace GocDeployManager.UI.Shell.Pages
         public string TextoBoton => PuedeDesplegarUsuario ? "Iniciar despliegue" : "Sin permiso para desplegar";
 
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(UsaTexto), nameof(UsaListaRamas), nameof(Sugerencia))]
+        [NotifyPropertyChangedFor(nameof(UsaTexto), nameof(UsaListaRamas), nameof(UsaCarpetaLocal), nameof(Sugerencia))]
         private int _tipoIndex = TipoGoc;
 
         [ObservableProperty] private string _textoReferencia = string.Empty;
@@ -101,6 +118,7 @@ namespace GocDeployManager.UI.Shell.Pages
 
         [ObservableProperty] private double _progreso;
         [ObservableProperty] private string _etapaTexto = "Listo para desplegar.";
+        [ObservableProperty] private EstadoEtapa _estado = EstadoEtapa.Listo;
         [ObservableProperty] private string _tiempo = "00:00:00";
 
         [ObservableProperty]
@@ -121,7 +139,18 @@ namespace GocDeployManager.UI.Shell.Pages
             Sistemas.Clear();
             if (value == null) return;
             foreach (var item in value.Sistemas)
-                Sistemas.Add(new SistemaSeleccion(item.Sistema));
+            {
+                var seleccion = new SistemaSeleccion(item.Sistema);
+                if (_carpetas.TryGetValue(item.Sistema.Codigo, out var carpeta))
+                    seleccion.CarpetaLocal = carpeta;
+                // Se conserva lo escrito aunque la pantalla se recargue o cambie el ambiente.
+                seleccion.PropertyChanged += (s, e) =>
+                {
+                    if (e.PropertyName == nameof(SistemaSeleccion.CarpetaLocal))
+                        _carpetas[seleccion.Sistema.Codigo] = seleccion.CarpetaLocal;
+                };
+                Sistemas.Add(seleccion);
+            }
         }
 
         /// <summary>Recarga ambientes y ramas (p. ej. tras editar la configuración).</summary>
@@ -172,34 +201,73 @@ namespace GocDeployManager.UI.Shell.Pages
             MensajeError = string.Empty;
             HayResultado = false;
 
-            var referencia = ObtenerReferencia();
-            if (referencia.IsFailure) { MensajeError = referencia.Error; return; }
+            var esLocal = UsaCarpetaLocal;
+            Result<ReferenciaDespliegue> referencia = null;
+            if (!esLocal)
+            {
+                referencia = ObtenerReferencia();
+                if (referencia.IsFailure) { MensajeError = referencia.Error; return; }
+            }
 
             if (AmbienteSeleccionado == null) { MensajeError = "Selecciona un ambiente."; return; }
 
             var seleccionados = Sistemas.Where(s => s.Seleccionado).Select(s => s.Sistema).ToList();
             if (seleccionados.Count == 0) { MensajeError = "Selecciona al menos un sistema."; return; }
 
-            if (string.IsNullOrEmpty(_sesion.Usuario.UsuarioBitbucket) ||
-                string.IsNullOrEmpty(_sesion.ContrasenaBitbucketEnClaro))
+            SolicitudDespliegue solicitud;
+            if (esLocal)
             {
-                MensajeError = "Tu usuario no tiene credenciales de Bitbucket configuradas.";
-                return;
+                var sinCarpeta = Sistemas.FirstOrDefault(s => s.Seleccionado && string.IsNullOrWhiteSpace(s.CarpetaLocal));
+                if (sinCarpeta != null) { MensajeError = $"Indica la carpeta local de {sinCarpeta.Nombre}."; return; }
+
+                CarpetasLocales.Guardar(_carpetas);
+                solicitud = new SolicitudDespliegue(
+                    AmbienteSeleccionado, seleccionados, _carpetas,
+                    _sesion.Usuario.NombreUsuario, Environment.UserName, Environment.MachineName);
+            }
+            else
+            {
+                if (string.IsNullOrEmpty(_sesion.Usuario.UsuarioBitbucket) ||
+                    string.IsNullOrEmpty(_sesion.ContrasenaBitbucketEnClaro))
+                {
+                    MensajeError = "Tu usuario no tiene credenciales de Bitbucket configuradas.";
+                    return;
+                }
+
+                solicitud = new SolicitudDespliegue(
+                    referencia.Value, AmbienteSeleccionado, seleccionados,
+                    _sesion.Usuario.NombreUsuario, Environment.UserName, Environment.MachineName,
+                    _sesion.Usuario.UsuarioBitbucket, _sesion.ContrasenaBitbucketEnClaro,
+                    _bootstrapper.RutaClonado);
             }
 
-            var solicitud = new SolicitudDespliegue(
-                referencia.Value, AmbienteSeleccionado, seleccionados,
-                _sesion.Usuario.NombreUsuario, Environment.UserName, Environment.MachineName,
-                _sesion.Usuario.UsuarioBitbucket, _sesion.ContrasenaBitbucketEnClaro,
-                _bootstrapper.RutaClonado);
+            // Ambiente crítico (Producción...): el operador debe confirmar explícitamente. Sin ventana de confirmación no se despliega.
+            if (_bootstrapper.AmbientesCriticos.EsCritico(AmbienteSeleccionado.Nombre))
+            {
+                var resumen = new ResumenDespliegue
+                {
+                    Ambiente = AmbienteSeleccionado.Nombre,
+                    EsCarpetaLocal = esLocal,
+                    Origen = esLocal ? "Carpeta local (sin git)" : $"{solicitud.Referencia.Etiqueta} · rama {solicitud.Referencia.Rama}",
+                    Sistemas = seleccionados
+                        .Select(s => (s.Nombre, AmbienteSeleccionado.BuscarSistema(s)?.RutaDestino ?? "(sin ruta configurada)"))
+                        .ToList(),
+                };
 
-            // N sistemas × 4 etapas (Validación, Clonado, Compilación, Despliegue) + 1 de finalización.
-            _totalEtapas = seleccionados.Count * 4 + 1;
+                if (ConfirmarCritico == null || !ConfirmarCritico(resumen))
+                {
+                    MensajeError = "Despliegue cancelado: no se confirmó el despliegue en " + AmbienteSeleccionado.Nombre + ".";
+                    return;
+                }
+            }
+
+            // Por sistema: Validación, Clonado (no en carpeta local), Compilación y Despliegue; + 1 de finalización.
+            _totalEtapas = seleccionados.Count * (esLocal ? 3 : 4) + 1;
             _etapaActual = 0;
             Log.Clear();
             Progreso = 0;
             Tiempo = "00:00:00";
-            EtapaTexto = "Iniciando...";
+            MostrarEtapa("Iniciando...", EstadoEtapa.EnCurso);
             EstaDesplegando = true;
             _cronometro.Restart();
             _reloj.Start();
@@ -216,13 +284,13 @@ namespace GocDeployManager.UI.Shell.Pages
             if (resultado.IsSuccess)
             {
                 Progreso = 100;
-                EtapaTexto = "Despliegue exitoso.";
+                MostrarEtapa("Despliegue exitoso.", EstadoEtapa.Exitoso);
                 SeveridadResultado = InfoBarSeverity.Success;
                 MensajeResultado = $"{solicitud.Referencia.Etiqueta} desplegado en {solicitud.Ambiente.Nombre} correctamente.";
             }
             else
             {
-                EtapaTexto = "Despliegue fallido.";
+                MostrarEtapa("Despliegue fallido.", EstadoEtapa.Fallido);
                 SeveridadResultado = InfoBarSeverity.Error;
                 MensajeResultado = PrimeraLinea(resultado.Error);
             }
@@ -274,7 +342,13 @@ namespace GocDeployManager.UI.Shell.Pages
             }
 
             if (mensaje.EsResumen)
-                EtapaTexto = mensaje.Texto;
+                MostrarEtapa(mensaje.Texto, EstadoEtapa.EnCurso);
+        }
+
+        private void MostrarEtapa(string texto, EstadoEtapa estado)
+        {
+            EtapaTexto = texto;
+            Estado = estado;
         }
 
         private static Brush ColorPara(NivelMensajeSalida nivel)

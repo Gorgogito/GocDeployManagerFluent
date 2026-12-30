@@ -111,3 +111,36 @@ BEGIN
     INSERT INTO RamaConfigurada (Orden, Nombre) VALUES (1, 'master'), (2, 'develop');
 END
 GO
+
+-- Despliegues en curso (bloqueo por ambiente): evita que dos operadores desplieguen o reviertan a la vez en el mismo
+-- ambiente. Un registro por ambiente mientras dura el despliegue; el dueño renueva LatidoUtc cada 30 s y, si deja de
+-- hacerlo 2 minutos (equipo apagado, aplicación cerrada a la fuerza), otro operador puede tomar el ambiente.
+-- Opcional: si no existe, la aplicación la crea sola (requiere CREATE TABLE); aquí se deja para quien prefiera
+-- que la cree el DBA. Sin la tabla ni permisos, la aplicación avisa y despliega sin exclusión entre operadores.
+IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'DespliegueEnCurso')
+BEGIN
+    CREATE TABLE DespliegueEnCurso (
+        Ambiente            NVARCHAR(100)       NOT NULL PRIMARY KEY,
+        Token               UNIQUEIDENTIFIER    NOT NULL,
+        UsuarioAplicacion   NVARCHAR(100)       NOT NULL,
+        Equipo              NVARCHAR(100)       NOT NULL,
+        InicioUtc           DATETIME2           NOT NULL,
+        LatidoUtc           DATETIME2           NOT NULL
+    );
+END
+GO
+GO
+
+-- Reglas de exclusión (archivos que el despliegue nunca sobrescribe si ya existen en el destino, p. ej. web.config).
+-- Antes eran un ExclusionRules.json por equipo; ahora son iguales para todos los operadores y se editan en
+-- Configuración › Exclusiones. Opcional: si no existe, la aplicación la crea sola (requiere CREATE TABLE) y la siembra
+-- una única vez con el ExclusionRules.json del equipo que la crea (o con web.config si no hay archivo).
+IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'ReglaExclusion')
+BEGIN
+    CREATE TABLE ReglaExclusion (
+        Orden   INT             NOT NULL PRIMARY KEY,
+        Patron  NVARCHAR(200)   NOT NULL UNIQUE
+    );
+    INSERT INTO ReglaExclusion (Orden, Patron) VALUES (1, 'web.config');
+END
+GO

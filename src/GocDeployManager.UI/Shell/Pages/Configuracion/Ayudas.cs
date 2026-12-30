@@ -36,6 +36,11 @@ namespace GocDeployManager.UI.Shell.Pages.Configuracion
         }
     }
 
+    public sealed class PatronEditable
+    {
+        public string Patron { get; set; } = string.Empty;
+    }
+
     public sealed class RamaEditable
     {
         public string Nombre { get; set; } = string.Empty;

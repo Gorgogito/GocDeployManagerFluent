@@ -1,9 +1,10 @@
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.Text;
+
 using GocDeployManager.Common;
 using GocDeployManager.Domain.Abstractions;
+using GocDeployManager.Infrastructure.Deploy;
 
 namespace GocDeployManager.Infrastructure.Git
 {
@@ -18,11 +19,13 @@ namespace GocDeployManager.Infrastructure.Git
     {
         private readonly string _rutaGitExe;
         private readonly string _rutaTemporales;
+        private readonly TimeSpan? _tiempoMaximo;
 
-        public GitClient(string rutaGitExe, string rutaTemporales)
+        public GitClient(string rutaGitExe, string rutaTemporales, TimeSpan? tiempoMaximo = null)
         {
             _rutaGitExe = Guard.ContraNuloOVacio(rutaGitExe, nameof(rutaGitExe));
             _rutaTemporales = Guard.ContraNuloOVacio(rutaTemporales, nameof(rutaTemporales));
+            _tiempoMaximo = tiempoMaximo;
         }
 
         public Result ClonarORama(string repositorioUrl, string rama, string rutaDestino, string usuarioBitbucket, string contrasenaBitbucket, Action<string> onLineaSalida = null)
@@ -63,28 +66,30 @@ namespace GocDeployManager.Infrastructure.Git
             var argumentos = $"clone --branch \"{rama}\" --single-branch \"{repositorioUrl}\" \"{rutaDestino}\"";
             var ejecucion = EjecutarGit(argumentos, workingDirectory: null, variablesEntorno, onLineaSalida);
 
-            return ejecucion.ExitCode == 0
-                ? Result.Ok()
-                : Result.Fail($"git clone terminó con código {ejecucion.ExitCode}:{Environment.NewLine}{ejecucion.Salida}");
+            return ejecucion.ExitCode == 0 && !ejecucion.ExcedioTiempo ? Result.Ok() : Fallo("git clone", ejecucion);
         }
 
         private Result ActualizarRama(string rama, string rutaDestino, System.Collections.Generic.IDictionary<string, string> variablesEntorno, Action<string> onLineaSalida)
         {
             var fetch = EjecutarGit($"fetch origin \"{rama}\"", rutaDestino, variablesEntorno, onLineaSalida);
-            if (fetch.ExitCode != 0)
-                return Result.Fail($"git fetch terminó con código {fetch.ExitCode}:{Environment.NewLine}{fetch.Salida}");
+            if (fetch.ExitCode != 0 || fetch.ExcedioTiempo)
+                return Fallo("git fetch", fetch);
 
             var checkout = EjecutarGit($"checkout \"{rama}\"", rutaDestino, variablesEntorno, onLineaSalida);
-            if (checkout.ExitCode != 0)
-                return Result.Fail($"git checkout terminó con código {checkout.ExitCode}:{Environment.NewLine}{checkout.Salida}");
+            if (checkout.ExitCode != 0 || checkout.ExcedioTiempo)
+                return Fallo("git checkout", checkout);
 
             var reset = EjecutarGit($"reset --hard \"origin/{rama}\"", rutaDestino, variablesEntorno, onLineaSalida);
-            return reset.ExitCode == 0
-                ? Result.Ok()
-                : Result.Fail($"git reset --hard terminó con código {reset.ExitCode}:{Environment.NewLine}{reset.Salida}");
+            return reset.ExitCode == 0 && !reset.ExcedioTiempo ? Result.Ok() : Fallo("git reset --hard", reset);
         }
 
-        private (int ExitCode, string Salida) EjecutarGit(string argumentos, string workingDirectory, System.Collections.Generic.IDictionary<string, string> variablesEntorno, Action<string> onLineaSalida)
+        private Result Fallo(string operacion, EjecucionDeProceso ejecucion) =>
+            ejecucion.ExcedioTiempo
+                ? Result.Fail($"{operacion} superó el tiempo máximo de {EjecutorDeProcesos.Describir(_tiempoMaximo.Value)} y se canceló " +
+                              $"(¿red, credenciales o repositorio muy grande?).{Environment.NewLine}{ejecucion.Salida}")
+                : Result.Fail($"{operacion} terminó con código {ejecucion.ExitCode}:{Environment.NewLine}{ejecucion.Salida}");
+
+        private EjecucionDeProceso EjecutarGit(string argumentos, string workingDirectory, System.Collections.Generic.IDictionary<string, string> variablesEntorno, Action<string> onLineaSalida)
         {
             var infoProceso = new ProcessStartInfo
             {
@@ -100,27 +105,7 @@ namespace GocDeployManager.Infrastructure.Git
             foreach (var variable in variablesEntorno)
                 infoProceso.EnvironmentVariables[variable.Key] = variable.Value;
 
-            using (var proceso = new Process { StartInfo = infoProceso })
-            {
-                var salida = new StringBuilder();
-                DataReceivedEventHandler alRecibirLinea = (s, e) =>
-                {
-                    if (e.Data == null)
-                        return;
-
-                    salida.AppendLine(e.Data);
-                    onLineaSalida?.Invoke(e.Data);
-                };
-                proceso.OutputDataReceived += alRecibirLinea;
-                proceso.ErrorDataReceived += alRecibirLinea;
-
-                proceso.Start();
-                proceso.BeginOutputReadLine();
-                proceso.BeginErrorReadLine();
-                proceso.WaitForExit();
-
-                return (proceso.ExitCode, salida.ToString());
-            }
+            return EjecutorDeProcesos.Ejecutar(infoProceso, onLineaSalida, _tiempoMaximo);
         }
 
         private string ObtenerOCrearScriptAskPass()

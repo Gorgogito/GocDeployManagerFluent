@@ -1,0 +1,59 @@
+<ui:FluentWindow x:Class="GocDeployManager.UI.Shell.Pages.ConfirmarCriticoWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 Title="Confirmar despliegue" Width="520" SizeToContent="Height" MaxHeight="640"
+                 WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="Mica" WindowCornerPreference="Round"
+                 Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <ui:TitleBar Grid.Row="0" Title="Confirmar despliegue" ShowMaximize="False" ShowMinimize="False" />
+
+        <StackPanel Grid.Row="1" Margin="28,8,28,24">
+            <StackPanel Orientation="Horizontal">
+                <ui:SymbolIcon Symbol="Warning24" FontSize="28" Foreground="{DynamicResource SystemFillColorCautionBrush}" />
+                <TextBlock x:Name="lblTitulo" FontSize="22" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Text="Vas a reemplazar el contenido de un ambiente crítico. Revisa que todo sea correcto." TextWrapping="Wrap"
+                       Margin="0,10,0,14" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
+            <Border Style="{StaticResource PanelContenedor}" Padding="16,12">
+                <StackPanel>
+                    <TextBlock Text="Origen" Style="{StaticResource EtiquetaDetalle}" Margin="0" />
+                    <TextBlock x:Name="lblOrigen" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="Se reemplazará" Style="{StaticResource EtiquetaDetalle}" />
+                    <ItemsControl x:Name="listaSistemas">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,0,0,6">
+                                    <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding Destino}" TextWrapping="Wrap" FontSize="12"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock x:Name="lblAdvertencia" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,8,0,0"
+                               Foreground="{DynamicResource SystemFillColorCautionBrush}" FontWeight="SemiBold" />
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="Se respaldará el contenido actual de cada sistema; podrás revertir desde Historial › Respaldos y reversión."
+                       TextWrapping="Wrap" Margin="0,12,0,0" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
+            <TextBlock x:Name="lblPide" TextWrapping="Wrap" Margin="0,16,0,6" />
+            <ui:TextBox x:Name="txtConfirmacion" TextChanged="Texto_Changed" KeyDown="Texto_KeyDown" />
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+                <ui:Button Content="Cancelar" IsCancel="True" Margin="0,0,8,0" Padding="20,8" />
+                <ui:Button x:Name="btnConfirmar" Content="Desplegar" Appearance="Caution" Icon="{ui:SymbolIcon Rocket24}"
+                           Padding="20,8" IsEnabled="False" Click="Confirmar_Click" />
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</ui:FluentWindow>

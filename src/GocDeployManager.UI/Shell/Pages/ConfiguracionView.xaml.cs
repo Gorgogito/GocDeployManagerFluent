@@ -21,6 +21,7 @@ namespace GocDeployManager.UI.Shell.Pages
             pestanas.Items.Add(new TabItem { Header = "Ambientes", Content = new AmbientesTab(bootstrapper) });
             pestanas.Items.Add(new TabItem { Header = "Sistemas", Content = new SistemasTab(bootstrapper) });
             pestanas.Items.Add(new TabItem { Header = "Ramas", Content = new RamasTab(bootstrapper) });
+            pestanas.Items.Add(new TabItem { Header = "Exclusiones", Content = new ExclusionesTab(bootstrapper, sesion.Usuario.NombreUsuario) });
             pestanas.Items.Add(new TabItem { Header = "General", Content = new GeneralTab(bootstrapper) });
         }
     }
