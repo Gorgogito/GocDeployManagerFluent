@@ -70,6 +70,11 @@ el [Historial](#5-historial).
 - Sobre el registro hay un cuadro de **búsqueda** (no distingue mayúsculas), las casillas *Solo errores y advertencias* y
   *Ocultar detalle* (la salida de git/MSBuild), el contador de líneas visibles, *Quitar filtros* y *Copiar* (copia al
   portapapeles lo que se ve). El filtro no borra nada: al quitarlo vuelve todo el registro.
+- **Aviso al terminar.** Si deja de mirar la aplicación (otra ventana al frente o minimizada), al terminar el botón de la
+  barra de tareas parpadea hasta que vuelva y queda en **verde** (éxito) o **rojo** (error), con un sonido distinto para cada
+  caso. Si la ventana ya está al frente no hace nada. Se desactiva con `Notificaciones:AlTerminar` o solo el sonido con
+  `Notificaciones:Sonido` (`false`).
+
 
 **Importante**
 

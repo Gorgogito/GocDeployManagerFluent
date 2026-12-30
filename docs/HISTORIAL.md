@@ -145,6 +145,7 @@ problema que motivó la decisión de plataforma). Ver [manual-instalacion.md](ma
 | 2026-12-30 | v2.3.0: CI (`scripts/ci.ps1`, GitHub Actions) y pruebas de despliegue de punta a punta con herramientas reales; 221 tests |
 | 2026-12-30 | v2.3.0: despliegue de varios sistemas en tres fases y reversión automática si falla una copia (`RestauradorDeRespaldos`); 234 tests |
 | 2026-12-30 | v2.3.1: estado por sistema en la pantalla de despliegue y búsqueda/filtros del registro; 238 tests |
+| 2026-12-30 | v2.3.2: aviso al terminar el despliegue (barra de tareas y sonido, `AvisoDeFin`) |
 
 ## 8. Pendientes y deuda conocida
 
@@ -268,3 +269,9 @@ problema que motivó la decisión de plataforma). Ver [manual-instalacion.md](ma
 - El registro se muestra con `ICollectionView` y filtro (texto, solo errores/advertencias, ocultar detalle); filtrar por sistema usa
   el prefijo `[Nombre]` que llevan sus líneas.
 - **Pendiente / no verificado**: la pantalla se compiló pero no se abrió con un despliegue real; no hay tests de interfaz.
+
+**Aviso al terminar el despliegue (v2.3.2)**
+- `AvisoDeFin` (UI): si la ventana no está activa al terminar, `FlashWindowEx` hace parpadear el botón de la barra de tareas
+  hasta que vuelva al frente, `TaskbarItemInfo` lo deja verde/rojo y suena `SystemSounds` (Asterisk/Hand). No usa toasts de
+  Windows ni `NotifyIcon` para no añadir dependencias (WinForms/WinRT). Config: `Notificaciones:AlTerminar` y `:Sonido`.
+- No verificado visualmente (no hay tests de interfaz): comprobar con la ventana minimizada y en segundo plano.

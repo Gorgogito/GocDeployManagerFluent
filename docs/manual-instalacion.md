@@ -88,6 +88,7 @@ Claves disponibles (todas opcionales en el archivo local, salvo la conexión):
   },
   "AmbientesCriticos": [ "Producción" ],
   "Despliegue": { "RevertirSiFalla": true },
+  "Notificaciones": { "AlTerminar": true, "Sonido": true },
   "Validacion": { "EspacioMinimoMB": 500 },
   "Respaldos": {
     "Conservar": 5
