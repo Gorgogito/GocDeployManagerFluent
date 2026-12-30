@@ -14,6 +14,9 @@ namespace GocDeployManager.UI.Shell.Pages
         public string Ambiente { get; init; }
         public string Origen { get; init; }
         public bool EsCarpetaLocal { get; init; }
+
+        /// <summary>Qué se va a hacer: «Desplegar» o «Revertir» (titula la ventana y el botón).</summary>
+        public string Verbo { get; init; } = "Desplegar";
         public IReadOnlyList<(string Nombre, string Destino)> Sistemas { get; init; }
     }
 
@@ -27,7 +30,8 @@ namespace GocDeployManager.UI.Shell.Pages
             _ambiente = resumen.Ambiente;
             InitializeComponent();
 
-            lblTitulo.Text = $"Desplegar en {resumen.Ambiente}";
+            lblTitulo.Text = $"{resumen.Verbo} en {resumen.Ambiente}";
+            btnConfirmar.Content = resumen.Verbo;
             lblOrigen.Text = resumen.Origen;
             listaSistemas.ItemsSource = resumen.Sistemas.Select(s => new { s.Nombre, s.Destino }).ToList();
             lblPide.Text = $"Para continuar, escribe el nombre del ambiente: {resumen.Ambiente}";

@@ -126,13 +126,30 @@ namespace GocDeployManager.UI.Shell.Pages
             var respaldo = Seleccionado;
             if (respaldo == null || _restaurando) return;
 
-            var confirmar = System.Windows.MessageBox.Show(this,
-                $"Se reemplazará el contenido de:\n{respaldo.RutaDestino}\n\n" +
-                $"por el respaldo del {respaldo.FechaHora:dd/MM/yyyy HH:mm:ss} ({respaldo.SistemaCodigo} en {respaldo.Ambiente}, " +
-                $"estado anterior a {(string.IsNullOrWhiteSpace(respaldo.Referencia) ? "un despliegue" : respaldo.Referencia)}).\n\n" +
-                "Antes de restaurar se guarda el estado actual, así que esta acción se puede deshacer.\n\n¿Continuar?",
-                "Confirmar reversión", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning, System.Windows.MessageBoxResult.No);
-            if (confirmar != System.Windows.MessageBoxResult.Yes) return;
+            // En un ambiente crítico (Producción...) revertir exige lo mismo que desplegar: escribir el nombre del ambiente.
+            if (_bootstrapper.AmbientesCriticos.EsCritico(respaldo.Ambiente))
+            {
+                var resumen = new ResumenDespliegue
+                {
+                    Verbo = "Revertir",
+                    Ambiente = respaldo.Ambiente,
+                    Origen = $"Respaldo del {respaldo.FechaHora:dd/MM/yyyy HH:mm:ss} (estado anterior a " +
+                             $"{(string.IsNullOrWhiteSpace(respaldo.Referencia) ? "un despliegue" : respaldo.Referencia)}). " +
+                             "Antes de restaurar se guarda el estado actual.",
+                    Sistemas = new[] { (respaldo.SistemaCodigo, respaldo.RutaDestino) },
+                };
+                if (new ConfirmarCriticoWindow(resumen) { Owner = this }.ShowDialog() != true) return;
+            }
+            else
+            {
+                var confirmar = System.Windows.MessageBox.Show(this,
+                    $"Se reemplazará el contenido de:\n{respaldo.RutaDestino}\n\n" +
+                    $"por el respaldo del {respaldo.FechaHora:dd/MM/yyyy HH:mm:ss} ({respaldo.SistemaCodigo} en {respaldo.Ambiente}, " +
+                    $"estado anterior a {(string.IsNullOrWhiteSpace(respaldo.Referencia) ? "un despliegue" : respaldo.Referencia)}).\n\n" +
+                    "Antes de restaurar se guarda el estado actual, así que esta acción se puede deshacer.\n\n¿Continuar?",
+                    "Confirmar reversión", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning, System.Windows.MessageBoxResult.No);
+                if (confirmar != System.Windows.MessageBoxResult.Yes) return;
+            }
 
             _restaurando = true;
             barra.IsOpen = false;

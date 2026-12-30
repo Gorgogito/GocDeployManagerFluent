@@ -32,6 +32,10 @@
         <!-- Configuración -->
         <ui:Card Grid.Row="1" Padding="20" HorizontalAlignment="Stretch" IsEnabled="{Binding NoEstaDesplegando}">
             <StackPanel>
+                <!-- Aviso permanente cuando el ambiente elegido es crítico (se confirma además al iniciar). -->
+                <ui:InfoBar Severity="Warning" IsClosable="False" Margin="0,0,0,16" Title="Ambiente crítico"
+                            Message="{Binding AvisoCritico}" IsOpen="{Binding EsAmbienteCritico, Mode=OneWay}" />
+
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="170" />
@@ -81,7 +85,22 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <CheckBox Content="{Binding Nombre}" IsChecked="{Binding Seleccionado}" MinWidth="0" Margin="0,0,24,0" />
+                            <StackPanel Margin="0,0,28,6" MinWidth="170">
+                                <CheckBox Content="{Binding Nombre}" IsChecked="{Binding Seleccionado}" MinWidth="0" />
+                                <!-- Qué hay hoy en este sistema según el historial; en ámbar si el último intento falló. -->
+                                <TextBlock Text="{Binding EstadoActual}" FontSize="12" Margin="28,-2,0,0" TextWrapping="Wrap" MaxWidth="320">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HayAdvertencia}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -121,7 +140,7 @@
                 <ui:InfoBar Severity="Error" IsClosable="False" Margin="0,16,0,0"
                             Message="{Binding MensajeError}" IsOpen="{Binding HayError, Mode=OneWay}" />
 
-                <ui:Button Content="{Binding TextoBoton}" Appearance="Primary" Icon="{ui:SymbolIcon Rocket24}"
+                <ui:Button Content="{Binding TextoBoton}" Appearance="{Binding AparienciaBoton}" Icon="{ui:SymbolIcon Rocket24}"
                            Command="{Binding IniciarCommand}" HorizontalAlignment="Left" Margin="0,16,0,0" Padding="20,10" />
             </StackPanel>
         </ui:Card>

@@ -52,6 +52,10 @@ namespace GocDeployManager.UI.Shell.Pages
 
         [ObservableProperty] private bool _seleccionado = true;
         [ObservableProperty] private string _carpetaLocal = string.Empty;
+
+        /// <summary>Qué hay hoy desplegado en este sistema en el ambiente elegido (según el historial).</summary>
+        [ObservableProperty] private string _estadoActual = "Consultando el historial...";
+        [ObservableProperty] private bool _hayAdvertencia;
     }
 
     /// <summary>Qué ícono acompaña al texto sobre la barra de progreso.</summary>
@@ -234,7 +238,15 @@ namespace GocDeployManager.UI.Shell.Pages
         public bool PuedeDesplegarUsuario => _sesion.Usuario.PuedeDesplegar;
         public bool NoEstaDesplegando => !EstaDesplegando;
         public bool HayError => !string.IsNullOrEmpty(MensajeError);
-        public string TextoBoton => PuedeDesplegarUsuario ? "Iniciar despliegue" : "Sin permiso para desplegar";
+        public string TextoBoton => !PuedeDesplegarUsuario ? "Sin permiso para desplegar"
+            : EsAmbienteCritico ? $"Iniciar despliegue en {AmbienteSeleccionado.Nombre.ToUpperInvariant()}" : "Iniciar despliegue";
+
+        /// <summary>El ambiente elegido está marcado como crítico (p. ej. Producción): se avisa de forma permanente, no solo al confirmar.</summary>
+        public bool EsAmbienteCritico => AmbienteSeleccionado != null && _bootstrapper.AmbientesCriticos.EsCritico(AmbienteSeleccionado.Nombre);
+        public string AvisoCritico => EsAmbienteCritico
+            ? $"{AmbienteSeleccionado.Nombre} es un ambiente crítico. Revisa el origen y los sistemas: antes de desplegar se te pedirá confirmar."
+            : string.Empty;
+        public Wpf.Ui.Controls.ControlAppearance AparienciaBoton => EsAmbienteCritico ? Wpf.Ui.Controls.ControlAppearance.Danger : Wpf.Ui.Controls.ControlAppearance.Primary;
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(UsaTexto), nameof(UsaListaRamas), nameof(UsaCarpetaLocal), nameof(Sugerencia))]
@@ -269,6 +281,10 @@ namespace GocDeployManager.UI.Shell.Pages
 
         partial void OnAmbienteSeleccionadoChanged(Ambiente value)
         {
+            OnPropertyChanged(nameof(EsAmbienteCritico));
+            OnPropertyChanged(nameof(AvisoCritico));
+            OnPropertyChanged(nameof(TextoBoton));
+            OnPropertyChanged(nameof(AparienciaBoton));
             Sistemas.Clear();
             if (value == null) return;
             foreach (var item in value.Sistemas)
@@ -283,6 +299,41 @@ namespace GocDeployManager.UI.Shell.Pages
                         _carpetas[seleccion.Sistema.Codigo] = seleccion.CarpetaLocal;
                 };
                 Sistemas.Add(seleccion);
+            }
+
+            _ = CargarEstadosActualesAsync(value);
+        }
+
+        /// <summary>
+        /// Consulta el historial (fuera del hilo de la interfaz) y muestra junto a cada sistema qué hay hoy desplegado.
+        /// Si el operador cambió de ambiente mientras tanto, el resultado se descarta.
+        /// </summary>
+        private async Task CargarEstadosActualesAsync(Ambiente ambiente)
+        {
+            if (ambiente == null) return;
+            var codigos = ambiente.Sistemas.Select(s => s.Sistema.Codigo).ToList();
+
+            try
+            {
+                var estados = await Task.Run(() => _bootstrapper.Historial.EstadoActual(ambiente.Nombre, codigos));
+                if (!ReferenceEquals(ambiente, AmbienteSeleccionado)) return;
+
+                foreach (var s in Sistemas)
+                {
+                    if (!estados.TryGetValue(s.Sistema.Codigo, out var estado)) continue;
+                    s.EstadoActual = estado.Descripcion();
+                    s.HayAdvertencia = estado.FalloPosterior != null;
+                }
+            }
+            catch (Exception)
+            {
+                // El estado actual es informativo: si el historial no responde, el despliegue sigue siendo posible.
+                if (!ReferenceEquals(ambiente, AmbienteSeleccionado)) return;
+                foreach (var s in Sistemas)
+                {
+                    s.EstadoActual = "No se pudo consultar el historial";
+                    s.HayAdvertencia = false;
+                }
             }
         }
 
@@ -414,6 +465,7 @@ namespace GocDeployManager.UI.Shell.Pages
             Tiempo = _cronometro.Elapsed.ToString(@"hh\:mm\:ss");
             EstaDesplegando = false;
             HayResultado = true;
+            _ = CargarEstadosActualesAsync(AmbienteSeleccionado);
             if (_bootstrapper.AvisarAlTerminar)
                 AvisarFin?.Invoke(resultado.IsSuccess);
 
